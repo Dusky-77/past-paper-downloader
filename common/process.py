@@ -2,8 +2,9 @@ import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from .constants import MAX_WORKERS, WANT
+from .constants import MAX_WORKERS, SESSION_VARIANTS, WANT
 from .download import download_one
+from .naming import output_name
 from .pdfs import get_pdfs
 
 
@@ -26,7 +27,7 @@ def _fabricate(code, season, expected_yy, papers):
     kinds = [k for k in WANT if k in ("qp", "ms")]
     for p in papers:
         for kind in kinds:
-            variants = (2,) if season == "m" else (1, 2, 3)
+            variants = SESSION_VARIANTS.get(code, {}).get(season, (2,) if season == "m" else (1, 2, 3))
             for v in variants:
                 fname = f"{code}_{season}{expected_yy}_{kind}_{p}{v}.pdf"
                 pdfs.append((fname, f"https://dummy/{fname}"))
@@ -36,14 +37,26 @@ def _fabricate(code, season, expected_yy, papers):
     return pdfs
 
 
-def process_session(name, surl, code, year_from, year_to, dry_run, out_dir, papers, only_source=None):
+def process_session(
+    name,
+    surl,
+    code,
+    year_from,
+    year_to,
+    dry_run,
+    out_dir,
+    papers,
+    only_source=None,
+    naming="technical",
+    flat=False,
+):
     y = re.search(r"20\d{2}", name or surl)
     if not y:
         return
     year = int(y.group())
     if not (year_from <= year <= year_to):
         return
-    folder = out_dir / name.replace(" ", "_")
+    folder = out_dir if flat else (out_dir / name.replace(" ", "_"))
     if only_source and only_source != "primary":
         expected_season = (
             "w" if "oct" in name.lower() or "nov" in name.lower()
@@ -68,7 +81,7 @@ def process_session(name, surl, code, year_from, year_to, dry_run, out_dir, pape
     if not pdfs:
         print(f"{name}: no pdfs")
         return
-    if session_already_done(folder, len(pdfs)) and not dry_run:
+    if (not flat) and session_already_done(folder, len(pdfs)) and not dry_run:
         print(f"{name}: already done, skip")
         return
     src_note = f" [{only_source}]" if only_source else ""
@@ -76,11 +89,11 @@ def process_session(name, surl, code, year_from, year_to, dry_run, out_dir, pape
     folder.mkdir(exist_ok=True)
     if dry_run:
         for pname, _ in pdfs:
-            print(f"would get {pname}")
+            print(f"would get {output_name(pname, naming)}")
         return
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as ex:
         futures = {
-            ex.submit(download_one, n, u, folder, code, only_source): n
+            ex.submit(download_one, n, u, folder, code, only_source, naming): n
             for n, u in pdfs
         }
         results = [fut.result() for fut in as_completed(futures)]

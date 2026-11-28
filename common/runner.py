@@ -16,24 +16,42 @@ def run_subject(
     dry_run,
     extra_sessions=None,
     only_source=None,
+    naming="technical",
+    flat=False,
 ):
-    out_dir = Path(f"{code}_{name.replace(' ', '_')}")
+    if flat:
+        out_dir = Path("all_papers")
+    else:
+        out_dir = Path(f"{code}_{name.replace(' ', '_')}")
     out_dir.mkdir(exist_ok=True)
     sessions = get_sessions(path, extra_sessions)
-    print(f"\nfound {len(sessions)} sessions")
+    print(f"\n[{code}] found {len(sessions)} sessions → {out_dir}")
     for sname, surl in sessions:
         process_session(
-            sname, surl, code, year_from, year_to, dry_run, out_dir, papers, only_source
+            sname,
+            surl,
+            code,
+            year_from,
+            year_to,
+            dry_run,
+            out_dir,
+            papers,
+            only_source,
+            naming,
+            flat=flat,
         )
-    if not dry_run:
+    if not dry_run and not flat:
+        # Yearly merges only make sense with the folder-per-session layout
         print("\nmerging per paper...")
         for kind in WANT:
             if kind in ("qp", "ms"):
                 for paper in papers:
-                    collect_and_merge(kind, paper, year_from, year_to, code, out_dir)
+                    collect_and_merge(
+                        kind, paper, year_from, year_to, code, out_dir, naming
+                    )
             elif kind == "er":
-                collect_and_merge_er(year_from, year_to, code, out_dir)
-    print("\ndone")
+                collect_and_merge_er(year_from, year_to, code, out_dir, naming)
+    print(f"\n[{code}] done")
 
 
 def _report_missing(out_dir, code):

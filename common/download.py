@@ -7,6 +7,7 @@ import requests
 
 from .bestexamhelp import find_file as beh_find
 from .constants import DELAY, DYNAMICOPERS_BASE, HEADERS
+from .naming import output_name
 from .pastpapers_co import find_file as ppco_find
 from .xtremepapers import find_file as xtreme_find
 
@@ -63,10 +64,11 @@ def _parse_name(name):
     return c, season, 2000 + int(yy), kind, paper
 
 
-def download_one(name, url, folder, code, only_source=None):
-    path = folder / name
+def download_one(name, url, folder, code, only_source=None, naming="technical"):
+    save_name = output_name(name, naming)
+    path = folder / save_name
     if path.exists() and path.stat().st_size > 2000:
-        return f"skip {name}"
+        return f"skip {save_name}"
 
     parsed = _parse_name(name)
 
@@ -133,15 +135,15 @@ def download_one(name, url, folder, code, only_source=None):
 
     if only_source:
         if only_source not in order:
-            return f"bad  {name} (unknown source {only_source})"
+            return f"bad  {save_name} (unknown source {only_source})"
         if order[only_source]():
             time.sleep(DELAY)
-            return f"get  {name} ({only_source})"
-        return f"bad  {name}"
+            return f"get  {save_name} ({only_source})"
+        return f"bad  {save_name}"
 
     for src in SOURCES:
         if order[src]():
             time.sleep(DELAY)
             label = "" if src == "bestexamhelp" else f" ({src})"
-            return f"get  {name}{label}"
-    return f"bad  {name}"
+            return f"get  {save_name}{label}"
+    return f"bad  {save_name}"

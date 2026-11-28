@@ -1,6 +1,6 @@
 BASE = "https://pastpapers.papacambridge.com"
-DELAY = 1
-MAX_WORKERS = 6
+DELAY = 0.5
+MAX_WORKERS = 10
 
 HEADERS = {
     "User-Agent": (
@@ -15,7 +15,19 @@ HEADERS = {
     "Upgrade-Insecure-Requests": "1",
 }
 
-WANT = {"er"}
+WANT = {"qp", "ms"}
+
+# Naming styles offered when the program starts.
+#   "technical": 0620_w24_qp_11.pdf  (current behavior)
+#   "friendly":  Oct 2024 P11 Q.pdf  (same style as down.py)
+NAMING_MODES = {
+    "1": "technical",
+    "2": "friendly",
+}
+DEFAULT_NAMING = "technical"
+
+MONTH_NAMES = {"m": "Mar", "s": "Jun", "w": "Oct"}
+KIND_NAMES = {"qp": "Q", "ms": "MS", "er": "ER"}
 
 DYNAMICOPERS_BASE = "https://dynamicpapers.com/wp-content/uploads/2015/09"
 PASTPAPERS_CO_BASE = "https://pastpapers.co"
@@ -33,6 +45,18 @@ PASTPAPERS_CO_SUBJECTS = {
     "4037": ("o-level", "mathematics-additional-4037"),
     "0610": ("igcse", "biology-0610"),
     "5090": ("o-level", "biology-5090"),
+    "0478": ("igcse", "computer-science-0478"),
+    "2210": ("o-level", "computer-science-2210"),
+    # new
+    "0452": ("igcse", "accounting-0452"),
+    "7707": ("o-level", "accounting-7707"),
+    "0455": ("igcse", "economics-0455"),
+    "2281": ("o-level", "economics-2281"),
+    "0417": ("igcse", "information-and-communication-technology-0417"),
+    "0450": ("igcse", "business-studies-0450"),
+    "7115": ("o-level", "business-studies-7115"),
+    "0264": ("igcse", "business-0264"),
+    "7081": ("o-level", "business-7081"),
 }
 
 XTREME_SUBJECTS = {
@@ -46,6 +70,18 @@ XTREME_SUBJECTS = {
     "4037": ("O Level", "Mathematics - Additional (4037)"),
     "0610": ("IGCSE", "Biology (0610)"),
     "5090": ("O Level", "Biology (5090)"),
+    "0478": ("IGCSE", "Computer Science (0478)"),
+    "2210": ("O Level", "Computer Science (2210)"),
+    # new
+    "0452": ("IGCSE", "Accounting (0452)"),
+    "7707": ("O Level", "Accounting (7707)"),
+    "0455": ("IGCSE", "Economics (0455)"),
+    "2281": ("O Level", "Economics (2281)"),
+    "0417": ("IGCSE", "Information and Communication Technology (0417)"),
+    "0450": ("IGCSE", "Business Studies (0450)"),
+    "7115": ("O Level", "Business Studies (7115)"),
+    "0264": ("IGCSE", "Business (0264)"),
+    "7081": ("O Level", "Business (7081)"),
 }
 
 BESTEXAMHELP_SUBJECTS = {
@@ -59,4 +95,25 @@ BESTEXAMHELP_SUBJECTS = {
     "4024": ("cambridge-o-level", "mathematics-d-4024"),
     "0606": ("cambridge-igcse", "mathematics-additional-0606"),
     "4037": ("cambridge-o-level", "mathematics-additional-4037"),
+    "0478": ("cambridge-igcse", "computer-science-0478"),
+    "2210": ("cambridge-o-level", "computer-science-2210"),
+    # new
+    "0452": ("cambridge-igcse", "accounting-0452"),
+    "7707": ("cambridge-o-level", "accounting-7707"),
+    "0455": ("cambridge-igcse", "economics-0455"),
+    "2281": ("cambridge-o-level", "economics-2281"),
+    "0417": ("cambridge-igcse", "information-and-communication-technology-0417"),
+    "0450": ("cambridge-igcse", "business-studies-0450"),
+    "7115": ("cambridge-o-level", "business-studies-7115"),
+    "0264": ("cambridge-igcse", "business-0264"),
+    "7081": ("cambridge-o-level", "business-7081"),
+}
+
+# Default variant digits per season when fabricating filenames.
+# Most subjects use 1/2/3 for s/w and mainly 2 for m.
+SESSION_VARIANTS = {
+    "2210": {"s": (1, 2), "w": (2, 3)},
+    # Accounting / Economics / Business typically 11-13 + 21-23
+    # ICT Paper 1 same; practicals often 02/03 or 2/3 – fabricated names
+    # still try common patterns via the primary listing first.
 }

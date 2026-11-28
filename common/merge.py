@@ -2,10 +2,30 @@ from pathlib import Path
 
 from pypdf import PdfReader, PdfWriter
 
+from .naming import matches_kind
 
-def collect_and_merge(kind, paper, year_from, year_to, code, out_dir):
+
+def _select_files(out_dir, kind, paper, code, naming):
+    if naming == "friendly":
+        return sorted(
+            p
+            for p in out_dir.rglob("*.pdf")
+            if matches_kind(p.name, kind, paper)
+        )
     pattern = f"{code}_*_{kind}_{paper}*.pdf"
-    files = sorted(out_dir.rglob(pattern))
+    return sorted(out_dir.rglob(pattern))
+
+
+def _select_er_files(out_dir, code, naming):
+    if naming == "friendly":
+        return sorted(
+            p for p in out_dir.rglob("*.pdf") if matches_kind(p.name, "er")
+        )
+    return sorted(out_dir.rglob(f"{code}_*_er.pdf"))
+
+
+def collect_and_merge(kind, paper, year_from, year_to, code, out_dir, naming="technical"):
+    files = _select_files(out_dir, kind, paper, code, naming)
     if not files:
         print(f"no {kind} P{paper} files")
         return
@@ -24,8 +44,8 @@ def collect_and_merge(kind, paper, year_from, year_to, code, out_dir):
     print(f"wrote {out_name} ({len(writer.pages)} pages)")
 
 
-def collect_and_merge_er(year_from, year_to, code, out_dir):
-    files = sorted(out_dir.rglob(f"{code}_*_er.pdf"))
+def collect_and_merge_er(year_from, year_to, code, out_dir, naming="technical"):
+    files = _select_er_files(out_dir, code, naming)
     if not files:
         print("no ER files")
         return

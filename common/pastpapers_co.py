@@ -1,5 +1,6 @@
+import re
 import sys
-from urllib.parse import urljoin
+from urllib.parse import unquote, urljoin
 
 import requests
 from bs4 import BeautifulSoup
@@ -24,6 +25,50 @@ _CHALLENGE_MARKERS = (
 def _to_download_url(pdf_url):
     path = pdf_url.split(PASTPAPERS_CO_BASE, 1)[-1].lstrip("/")
     return f"{PASTPAPERS_CO_BASE}/api/file/{path}?download=1"
+
+
+_KINDS = (
+    ("question paper", "qp"),
+    ("mark scheme", "ms"),
+    ("examiner report", "er"),
+)
+
+_VARIANTS = ("11", "12", "13", "21", "22", "23")
+
+
+def _normalize_name(raw):
+    stem = unquote(raw).rsplit(".", 1)[0]
+    text = re.sub(r"\s+", " ", stem.replace("_", " ")).strip().lower()
+    code = re.match(r"(\d{4})\b", text)
+    year = re.search(r"\b(20\d{2})\b", text)
+    if not code or not year:
+        return None
+    if re.search(r"\b(june|jun|may)\b", text):
+        season = "s"
+    elif re.search(r"\b(november|nov|october|oct)\b", text):
+        season = "w"
+    elif re.search(r"\b(march|mar)\b", text):
+        season = "m"
+    else:
+        return None
+    kind = next((k for phrase, k in _KINDS if phrase in text), None)
+    if not kind:
+        return None
+    base = f"{code.group(1)}_{season}{year.group(1)[2:]}_{kind}"
+    if kind == "er":
+        return f"{base}.pdf"
+    variant = re.search(r"(?<!\d)(\d{2})$", text)
+    if not variant or variant.group(1) not in _VARIANTS:
+        return None
+    return f"{base}_{variant.group(1)}.pdf"
+
+
+def _session_folders(base, year, season):
+    new = [f"{base}/{year}-{slug}" for slug in SEASON_SLUGS_NEW[season]]
+    if year >= 2018:
+        return new
+    old = [f"{base}/{year}/{year}-{slug}" for slug in SEASON_SLUGS_OLD[season]]
+    return old + new
 
 
 def _fetch_links(url, trace):
@@ -68,18 +113,19 @@ def get_session_files(code, year, season):
         return {}
     level, slug = PASTPAPERS_CO_SUBJECTS[code]
     base = f"{PASTPAPERS_CO_BASE}/caie/{level}/{slug}"
-    slugs = SEASON_SLUGS_NEW[season] if year >= 2018 else SEASON_SLUGS_OLD[season]
     links = []
-    for season_slug in slugs:
-        folder = (
-            f"{base}/{year}-{season_slug}"
-            if year >= 2018
-            else f"{base}/{year}/{year}-{season_slug}"
-        )
+    for folder in _session_folders(base, year, season):
         links = _fetch_links(folder, trace)
         if links:
             break
-    by_name = {link.split("/")[-1]: _to_download_url(link) for link in links}
+    by_name = {}
+    for link in links:
+        raw = unquote(link.split("/")[-1])
+        url = _to_download_url(link)
+        by_name[raw] = url
+        norm = _normalize_name(raw)
+        if norm:
+            by_name.setdefault(norm, url)
     _cache[key] = by_name
     _diagnose(key, trace, by_name)
     return by_name

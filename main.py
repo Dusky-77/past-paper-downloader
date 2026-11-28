@@ -1,9 +1,19 @@
+from common.constants import DEFAULT_NAMING, NAMING_MODES
+from subjects.accounting import igcse as acc_igcse
+from subjects.accounting import olevel as acc_olevel
 from subjects.additional_mathematics import igcse as addmath_igcse
 from subjects.additional_mathematics import olevel as addmath_olevel
 from subjects.biology import igcse as bio_igcse
 from subjects.biology import olevel as bio_olevel
+from subjects.business import igcse as bus_igcse
+from subjects.business import olevel as bus_olevel
 from subjects.chemistry import igcse as chem_igcse
 from subjects.chemistry import olevel as chem_olevel
+from subjects.computer_science import igcse as cs_igcse
+from subjects.computer_science import olevel as cs_olevel
+from subjects.economics import igcse as eco_igcse
+from subjects.economics import olevel as eco_olevel
+from subjects.ict import igcse as ict_igcse
 from subjects.mathematics import igcse as math_igcse
 from subjects.mathematics import olevel as math_olevel
 from subjects.physics import igcse as phy_igcse
@@ -20,6 +30,18 @@ SUBJECTS = {
     "4024": ("O-Level Mathematics", math_olevel),
     "0606": ("IGCSE Additional Mathematics", addmath_igcse),
     "4037": ("O-Level Additional Mathematics", addmath_olevel),
+    "0478": ("IGCSE Computer Science", cs_igcse),
+    "2210": ("O-Level Computer Science", cs_olevel),
+    # new
+    "0452": ("IGCSE Accounting", acc_igcse),
+    "7707": ("O-Level Accounting", acc_olevel),
+    "0455": ("IGCSE Economics", eco_igcse),
+    "2281": ("O-Level Economics", eco_olevel),
+    "0417": ("IGCSE ICT", ict_igcse),
+    "0450": ("IGCSE Business Studies (also tries 0264 from 2027)", bus_igcse),
+    "7115": ("O-Level Business Studies (also tries 7081 from 2027)", bus_olevel),
+    "0264": ("IGCSE Business (2027+)", bus_igcse),
+    "7081": ("O-Level Business (2027+)", bus_olevel),
 }
 
 SOURCES = {
@@ -41,8 +63,23 @@ def main():
         return
     name, module = SUBJECTS[code]
     print(f"Selected: {name}")
+
+    print("\nNaming:")
+    print("  1  Technical  (0620_w24_qp_11.pdf)")
+    print("  2  Friendly  (Oct 2024 P11 Q.pdf)")
+    naming = NAMING_MODES.get(
+        input("Naming (1/2) [1]: ").strip() or "1", DEFAULT_NAMING
+    )
+
+    print("\nLayout:")
+    print("  1  Folder-wise (one folder per session, as before)")
+    print("  2  Single folder (all PDFs in one 'all_papers' directory)")
+    flat = input("Layout (1/2) [1]: ").strip() == "2"
+
     print("\nModes:")
-    print("  1  Full range (fallbacks: bestexamhelp -> pastpapers.co -> xtremepapers -> dynamic -> papacambridge)")
+    print(
+        "  1  Full range (fallbacks: bestexamhelp -> pastpapers.co -> xtremepapers -> dynamic -> papacambridge)"
+    )
     print("  2  Single year from one specific source only")
     mode = input("Mode (1/2): ").strip()
     if mode == "2":
@@ -59,13 +96,14 @@ def main():
             return
         only = SOURCES[src]
         dry = input("Dry run? (y/n): ").strip().lower() in ("y", "yes")
-        print(f"\nPulling {year} only from {only}")
-        module.run(year, year, dry, only_source=only)
+        print(f"\nPulling {year} only from {only}  (flat={flat})")
+        module.run(year, year, dry, only_source=only, naming=naming, flat=flat)
     else:
         year_from = int(input("Year from (e.g. 2014): ").strip())
         year_to = int(input("Year to   (e.g. 2026): ").strip())
         dry = input("Dry run? (y/n): ").strip().lower() in ("y", "yes")
-        module.run(year_from, year_to, dry)
+        print(f"\nRange {year_from}-{year_to}  (flat={flat})")
+        module.run(year_from, year_to, dry, naming=naming, flat=flat)
 
 
 if __name__ == "__main__":
