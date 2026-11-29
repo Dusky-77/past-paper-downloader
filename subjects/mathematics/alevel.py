@@ -5,7 +5,7 @@ def run(year_from, year_to, dry_run, only_source=None, naming="technical", flat=
     run_subject(
         code="9709",
         name="A-Level Mathematics",
-        path="a-level-mathematics-9709",
+        path="as-and-a-level-mathematics-9709",
         papers=range(1, 7),
         year_from=year_from,
         year_to=year_to,

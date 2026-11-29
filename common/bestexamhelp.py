@@ -104,6 +104,8 @@ def find_file(code, year, season, filename):
     files = _fetch_session(code, year, season)
     if filename in files:
         return files[filename]
+    if files:
+        return None
     direct = _pdf_url(code, year, season, filename)
     if direct:
         return direct

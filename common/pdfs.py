@@ -8,8 +8,11 @@ from .constants import BASE, HEADERS, WANT
 
 
 def get_pdfs(session_url, code):
-    r = requests.get(session_url, headers=HEADERS, timeout=30)
-    r.raise_for_status()
+    try:
+        r = requests.get(session_url, headers=HEADERS, timeout=30)
+        r.raise_for_status()
+    except Exception:
+        return []
     soup = BeautifulSoup(r.text, "html.parser")
     pdfs = []
     for a in soup.find_all("a", href=True):

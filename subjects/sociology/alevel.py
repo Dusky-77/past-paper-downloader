@@ -5,7 +5,7 @@ def run(year_from, year_to, dry_run, only_source=None, naming="technical", flat=
     run_subject(
         code="9699",
         name="A-Level Sociology",
-        path="a-level-sociology-9699",
+        path="as-and-a-level-sociology-9699",
         papers=range(1, 5),
         year_from=year_from,
         year_to=year_to,

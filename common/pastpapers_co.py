@@ -57,18 +57,16 @@ def _normalize_name(raw):
     base = f"{code.group(1)}_{season}{year.group(1)[2:]}_{kind}"
     if kind == "er":
         return f"{base}.pdf"
-    variant = re.search(r"(?<!\d)(\d{2})$", text)
-    if not variant or variant.group(1) not in _VARIANTS:
+    variant = re.search(r"(?<!\d)(\d{1,2})$", text)
+    if not variant:
         return None
     return f"{base}_{variant.group(1)}.pdf"
 
 
 def _session_folders(base, year, season):
     new = [f"{base}/{year}-{slug}" for slug in SEASON_SLUGS_NEW[season]]
-    if year >= 2018:
-        return new
     old = [f"{base}/{year}/{year}-{slug}" for slug in SEASON_SLUGS_OLD[season]]
-    return old + new
+    return new + old if year >= 2018 else old + new
 
 
 def _fetch_links(url, trace):
@@ -101,6 +99,28 @@ def _fetch_links(url, trace):
     return out
 
 
+_slug_cache = {}
+
+
+def _discover_slug(code, level, trace):
+    key = (code, level)
+    if key in _slug_cache:
+        return _slug_cache[key]
+    slug = None
+    try:
+        r = requests.get(f"{PASTPAPERS_CO_BASE}/caie/{level}", headers=HEADERS, timeout=30)
+        if r.status_code == 200:
+            for a in BeautifulSoup(r.text, "html.parser").find_all("a", href=True):
+                m = re.search(rf"/caie/{re.escape(level)}/([^/?#]*-{code})/?$", a["href"])
+                if m:
+                    slug = m.group(1)
+                    break
+    except Exception as e:
+        trace.append(f"slug discovery EXCEPTION {e}")
+    _slug_cache[key] = slug
+    return slug
+
+
 def get_session_files(code, year, season):
     key = (code, year, season)
     if key in _cache:
@@ -118,6 +138,14 @@ def get_session_files(code, year, season):
         links = _fetch_links(folder, trace)
         if links:
             break
+    if not links:
+        found = _discover_slug(code, level, trace)
+        if found and found != slug:
+            base = f"{PASTPAPERS_CO_BASE}/caie/{level}/{found}"
+            for folder in _session_folders(base, year, season):
+                links = _fetch_links(folder, trace)
+                if links:
+                    break
     by_name = {}
     for link in links:
         raw = unquote(link.split("/")[-1])
@@ -152,4 +180,10 @@ def _diagnose(key, trace, by_name=None):
 
 def find_file(code, year, season, filename):
     files = get_session_files(code, year, season)
-    return files.get(filename)
+    if files:
+        return files.get(filename)
+    if code not in PASTPAPERS_CO_SUBJECTS:
+        return None
+    level, slug = PASTPAPERS_CO_SUBJECTS[code]
+    folder = _session_folders(f"caie/{level}/{slug}", year, season)[0]
+    return f"{PASTPAPERS_CO_BASE}/api/file/{folder}/{filename}?download=1"

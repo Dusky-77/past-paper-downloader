@@ -6,7 +6,7 @@ def run(year_from, year_to, dry_run, only_source=None, naming="technical", flat=
     run_subject(
         code="9618",
         name="A-Level Computer Science",
-        path="a-level-computer-science-9618",
+        path="as-and-a-level-computer-science-for-first-examination-in-2021-9618",
         papers=range(1, 5),
         year_from=year_from,
         year_to=year_to,

@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from .constants import WANT
+from .download import reset_stats, stats_report
 from .merge import collect_and_merge, collect_and_merge_er
 from .process import process_session
 from .sessions import get_sessions
@@ -24,6 +25,7 @@ def run_subject(
     else:
         out_dir = Path(f"{code}_{name.replace(' ', '_')}")
     out_dir.mkdir(exist_ok=True)
+    reset_stats()
     sessions = get_sessions(
         path, extra_sessions, year_from=year_from, year_to=year_to
     )
@@ -53,6 +55,8 @@ def run_subject(
                     )
             elif kind == "er":
                 collect_and_merge_er(year_from, year_to, code, out_dir, naming)
+    if not dry_run:
+        print("\n" + stats_report())
     print(f"\n[{code}] done")
 
 

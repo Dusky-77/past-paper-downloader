@@ -15,7 +15,34 @@ _dynamic_dead_lock = threading.Lock()
 _dynamic_failures = 0
 _DYNAMIC_FAILURE_LIMIT = 5
 
-SOURCES = ("bestexamhelp", "pastpapers.co", "xtremepapers", "dynamic", "primary")
+SOURCES = ("bestexamhelp", "xtremepapers", "dynamic", "pastpapers.co", "primary")
+
+
+_stats = {}
+_stats_lock = threading.Lock()
+
+
+def reset_stats():
+    with _stats_lock:
+        _stats.clear()
+
+
+def _record(src):
+    with _stats_lock:
+        _stats[src] = _stats.get(src, 0) + 1
+
+
+def stats_report():
+    lines = ["Files fetched:"]
+    total = 0
+    for i, src in enumerate((s for s in SOURCES if _stats.get(s)), 1):
+        lines.append(f"{i}. {src}: {_stats[src]} files")
+        total += _stats[src]
+    if total == 0:
+        lines.append("none")
+    else:
+        lines.append(f"total: {total} files")
+    return "\n".join(lines)
 
 
 def _dynamic_is_dead():
@@ -137,12 +164,14 @@ def download_one(name, url, folder, code, only_source=None, naming="technical"):
         if only_source not in order:
             return f"bad  {save_name} (unknown source {only_source})"
         if order[only_source]():
+            _record(only_source)
             time.sleep(DELAY)
             return f"get  {save_name} ({only_source})"
         return f"bad  {save_name}"
 
     for src in SOURCES:
         if order[src]():
+            _record(src)
             time.sleep(DELAY)
             label = "" if src == "bestexamhelp" else f" ({src})"
             return f"get  {save_name}{label}"

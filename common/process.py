@@ -3,9 +3,12 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 from .constants import MAX_WORKERS, SESSION_VARIANTS, WANT
+from .bestexamhelp import get_session_files as beh_files
 from .download import download_one
 from .naming import output_name
+from .pastpapers_co import get_session_files as ppco_files
 from .pdfs import get_pdfs
+from .xtremepapers import get_all_files as xtreme_files
 
 
 def session_already_done(folder, expected_count):
@@ -37,6 +40,24 @@ def _fabricate(code, season, expected_yy, papers):
     return pdfs
 
 
+def _listed(source, code, year, season, yy):
+    if source == "bestexamhelp":
+        files = beh_files(code, year, season)
+    elif source == "pastpapers.co":
+        files = ppco_files(code, year, season)
+    elif source == "xtremepapers":
+        files = xtreme_files(code)
+    else:
+        return {}
+    tag = f"{code}_{season}{yy}_"
+    out = {}
+    for n in files:
+        m = re.fullmatch(r"\d{4}_[swm]\d{2}_(qp|ms|er)(?:_\d+)?\.pdf", n)
+        if n.startswith(tag) and m and m.group(1) in WANT:
+            out[n] = f"https://dummy/{n}"
+    return out
+
+
 def process_session(
     name,
     surl,
@@ -57,27 +78,28 @@ def process_session(
     if not (year_from <= year <= year_to):
         return
     folder = out_dir if flat else (out_dir / name.replace(" ", "_"))
+    expected_season = (
+        "w" if "oct" in name.lower() or "nov" in name.lower()
+        else "m" if "mar" in name.lower() else "s"
+    )
+    expected_yy = f"{year % 100:02d}"
     if only_source and only_source != "primary":
-        expected_season = (
-            "w" if "oct" in name.lower() or "nov" in name.lower()
-            else "m" if "mar" in name.lower() else "s"
-        )
-        expected_yy = f"{year % 100:02d}"
-        pdfs = _fabricate(code, expected_season, expected_yy, papers)
+        listed = _listed(only_source, code, year, expected_season, expected_yy)
+        pdfs = sorted(listed.items()) if listed else _fabricate(code, expected_season, expected_yy, papers)
     else:
-        pdfs = get_pdfs(surl, code)
-        expected_season = (
-            "w" if "oct" in name.lower() or "nov" in name.lower()
-            else "m" if "mar" in name.lower() else "s"
-        )
-        expected_yy = f"{year % 100:02d}"
-        good = [p for p in pdfs if f"_{expected_season}{expected_yy}_" in p[0]]
-        expected_count = len(papers) * 2 * (1 if expected_season == "m" else 3)
-        if len(good) < 4:
-            print(f"{name}: primary listing incomplete/empty – generating standard filenames for multi-source fetch")
-            pdfs = _fabricate(code, expected_season, expected_yy, papers)
+        listed = {}
+        for src in ("bestexamhelp", "xtremepapers", "pastpapers.co"):
+            for n, u in _listed(src, code, year, expected_season, expected_yy).items():
+                listed.setdefault(n, u)
+        if len(listed) < 4:
+            for n, u in get_pdfs(surl, code):
+                if f"_{expected_season}{expected_yy}_" in n:
+                    listed.setdefault(n, u)
+        if len(listed) >= 4:
+            pdfs = sorted(listed.items())
         else:
-            pdfs = good
+            print(f"{name}: no source listed this session – generating standard filenames for multi-source fetch")
+            pdfs = _fabricate(code, expected_season, expected_yy, papers)
     if not pdfs:
         print(f"{name}: no pdfs")
         return

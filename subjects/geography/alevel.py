@@ -5,7 +5,7 @@ def run(year_from, year_to, dry_run, only_source=None, naming="technical", flat=
     run_subject(
         code="9696",
         name="A-Level Geography",
-        path="a-level-geography-9696",
+        path="as-and-a-level-geography-9696",
         papers=range(1, 5),
         year_from=year_from,
         year_to=year_to,

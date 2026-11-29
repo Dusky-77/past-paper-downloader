@@ -5,7 +5,7 @@ def run(year_from, year_to, dry_run, only_source=None, naming="technical", flat=
     run_subject(
         code="9706",
         name="A-Level Accounting",
-        path="a-level-accounting-9706",
+        path="as-and-a-level-accounting-9706",
         papers=range(1, 5),
         year_from=year_from,
         year_to=year_to,

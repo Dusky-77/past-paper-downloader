@@ -120,7 +120,7 @@ def main():
 
     print("\nModes:")
     print(
-        "  1  Full range (fallbacks: bestexamhelp -> pastpapers.co -> xtremepapers -> dynamic -> papacambridge)"
+        "  1  Full range (fallbacks: bestexamhelp -> xtremepapers -> dynamic -> pastpapers.co -> papacambridge)"
     )
     print("  2  Single year from one specific source only")
     mode = input("Mode (1/2): ").strip()

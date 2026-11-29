@@ -61,7 +61,7 @@ Tool to download and compile Cambridge IGCSE / O-Level / A-Level past papers + m
 - Downloads QP + MS + ER (controlled by `WANT` in `common/constants.py`)
 - Skips already-downloaded papers
 - Multithreaded with delays
-- Automatic fallbacks: bestexamhelp → pastpapers.co → xtremepapers → DynamicPapers → **PapaCambridge (last)**
+- Automatic fallbacks: bestexamhelp → xtremepapers → DynamicPapers → pastpapers.co → **PapaCambridge (last)**
 - Mode 2: single year from one chosen source only (no fallback chain)
 - Year-aware paper sets
 - Two naming styles:

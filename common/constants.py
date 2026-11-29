@@ -1,5 +1,5 @@
 BASE = "https://pastpapers.papacambridge.com"
-DELAY = 0.5
+DELAY = 4
 MAX_WORKERS = 10
 
 HEADERS = {
@@ -41,7 +41,7 @@ PASTPAPERS_CO_SUBJECTS = {
     "5054": ("o-level", "physics-5054"),
     "0580": ("igcse", "mathematics-0580"),
     "4024": ("o-level", "Mathematics-D-4024"),
-    "0606": ("igcse", "mathematics-0606"),
+    "0606": ("igcse", "mathematics-additional-0606"),
     "4037": ("o-level", "mathematics-additional-4037"),
     "0610": ("igcse", "biology-0610"),
     "5090": ("o-level", "biology-5090"),
@@ -56,7 +56,7 @@ PASTPAPERS_CO_SUBJECTS = {
     "7115": ("o-level", "business-studies-7115"),
     "0264": ("igcse", "business-0264"),
     "7081": ("o-level", "business-7081"),
-    "0493": ("igcse", "islamiyat-0493"),
+    "0493": ("igcse", "islamiyat---0493"),
     "2058": ("o-level", "islamiyat-2058"),
     "0680": ("igcse", "environmental-management-0680"),
     "5014": ("o-level", "environmental-management-5014"),
@@ -76,7 +76,7 @@ PASTPAPERS_CO_SUBJECTS = {
     "9699": ("a-level", "sociology-9699"),
     "9990": ("a-level", "psychology-9990"),
     "9626": ("a-level", "information-technology-9626"),
-    "9231": ("a-level", "further-mathematics-9231"),
+    "9231": ("a-level", "mathematics-further-9231"),
 }
 
 XTREME_SUBJECTS = {
@@ -109,19 +109,19 @@ XTREME_SUBJECTS = {
     "2217": ("O Level", "Geography (2217)"),
     "0495": ("IGCSE", "Sociology (0495)"),
     "2251": ("O Level", "Sociology (2251)"),
-    "9700": ("A Level", "Biology (9700)"),
-    "9701": ("A Level", "Chemistry (9701)"),
-    "9702": ("A Level", "Physics (9702)"),
-    "9709": ("A Level", "Mathematics (9709)"),
-    "9618": ("A Level", "Computer Science (9618)"),
-    "9706": ("A Level", "Accounting (9706)"),
-    "9708": ("A Level", "Economics (9708)"),
-    "9609": ("A Level", "Business (9609)"),
-    "9696": ("A Level", "Geography (9696)"),
-    "9699": ("A Level", "Sociology (9699)"),
-    "9990": ("A Level", "Psychology (9990)"),
-    "9626": ("A Level", "Information Technology (9626)"),
-    "9231": ("A Level", "Further Mathematics (9231)"),
+    "9700": ("AS and A Level", "Biology (9700)"),
+    "9701": ("AS and A Level", "Chemistry (9701)"),
+    "9702": ("AS and A Level", "Physics (9702)"),
+    "9709": ("AS and A Level", "Mathematics (9709)"),
+    "9618": ("AS and A Level", "Computer Science (for first examination in 2021) (9618)"),
+    "9706": ("AS and A Level", "Accounting (9706)"),
+    "9708": ("AS and A Level", "Economics (9708)"),
+    "9609": ("AS and A Level", "Business (9609)"),
+    "9696": ("AS and A Level", "Geography (9696)"),
+    "9699": ("AS and A Level", "Sociology (9699)"),
+    "9990": ("AS and A Level", "Psychology (9990)"),
+    "9626": ("AS and A Level", "Information Technology (9626)"),
+    "9231": ("AS and A Level", "Mathematics - Further (9231)"),
 }
 
 BESTEXAMHELP_SUBJECTS = {
@@ -154,19 +154,17 @@ BESTEXAMHELP_SUBJECTS = {
     "2217": ("cambridge-o-level", "geography-2217"),
     "0495": ("cambridge-igcse", "sociology-0495"),
     "2251": ("cambridge-o-level", "sociology-2251"),
-    "9700": ("cambridge-international-as-and-a-level", "biology-9700"),
-    "9701": ("cambridge-international-as-and-a-level", "chemistry-9701"),
-    "9702": ("cambridge-international-as-and-a-level", "physics-9702"),
-    "9709": ("cambridge-international-as-and-a-level", "mathematics-9709"),
-    "9618": ("cambridge-international-as-and-a-level", "computer-science-9618"),
-    "9706": ("cambridge-international-as-and-a-level", "accounting-9706"),
-    "9708": ("cambridge-international-as-and-a-level", "economics-9708"),
-    "9609": ("cambridge-international-as-and-a-level", "business-9609"),
-    "9696": ("cambridge-international-as-and-a-level", "geography-9696"),
-    "9699": ("cambridge-international-as-and-a-level", "sociology-9699"),
-    "9990": ("cambridge-international-as-and-a-level", "psychology-9990"),
-    "9626": ("cambridge-international-as-and-a-level", "information-technology-9626"),
-    "9231": ("cambridge-international-as-and-a-level", "further-mathematics-9231"),
+    "9700": ("cambridge-international-a-level", "biology-9700"),
+    "9701": ("cambridge-international-a-level", "chemistry-9701"),
+    "9702": ("cambridge-international-a-level", "physics-9702"),
+    "9709": ("cambridge-international-a-level", "mathematics-9709"),
+    "9618": ("cambridge-international-a-level", "computer-science-9618"),
+    "9706": ("cambridge-international-a-level", "accounting-9706"),
+    "9708": ("cambridge-international-a-level", "economics-9708"),
+    "9609": ("cambridge-international-a-level", "business-9609"),
+    "9699": ("cambridge-international-a-level", "sociology-9699"),
+    "9990": ("cambridge-international-a-level", "psychology-9990"),
+    "9231": ("cambridge-international-a-level", "mathematics-further-9231"),
 }
 
 # Default variant digits per season when fabricating filenames.

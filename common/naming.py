@@ -44,4 +44,5 @@ def matches_kind(filename, kind, paper=None):
     if not paper_digits:
         return False
     # "P11" -> paper 1, variant 1; "P1" -> paper 1
-    return int(paper_digits[0]) == int(paper)
+    lead = paper_digits[1] if len(paper_digits) == 2 and paper_digits[0] == "0" else paper_digits[0]
+    return int(lead) == int(paper)

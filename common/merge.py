@@ -12,8 +12,9 @@ def _select_files(out_dir, kind, paper, code, naming):
             for p in out_dir.rglob("*.pdf")
             if matches_kind(p.name, kind, paper)
         )
-    pattern = f"{code}_*_{kind}_{paper}*.pdf"
-    return sorted(out_dir.rglob(pattern))
+    found = set(out_dir.rglob(f"{code}_*_{kind}_{paper}*.pdf"))
+    found.update(out_dir.rglob(f"{code}_*_{kind}_0{paper}*.pdf"))
+    return sorted(found)
 
 
 def _select_er_files(out_dir, code, naming):
