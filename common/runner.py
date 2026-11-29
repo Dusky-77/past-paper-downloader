@@ -24,7 +24,9 @@ def run_subject(
     else:
         out_dir = Path(f"{code}_{name.replace(' ', '_')}")
     out_dir.mkdir(exist_ok=True)
-    sessions = get_sessions(path, extra_sessions)
+    sessions = get_sessions(
+        path, extra_sessions, year_from=year_from, year_to=year_to
+    )
     print(f"\n[{code}] found {len(sessions)} sessions → {out_dir}")
     for sname, surl in sessions:
         process_session(

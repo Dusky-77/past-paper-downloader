@@ -1,3 +1,9 @@
+
+*_IGCSE_*/
+*_O-Level_*/
+*_A-Level_*/
+*_A-Level_*/
+all_papers/
 0620_IGCSE_Chemistry/
 5070_O-Level_Chemistry/
 0625_IGCSE_Physics/
@@ -6,8 +12,12 @@
 4024_O-Level_Mathematics/
 0606_IGCSE_Additional_Mathematics/
 4037_O-Level_Additional_Mathematics/
-*_IGCSE_*/
-*_O-Level_*/
+
 *.zip
 __pycache__/
-all_papers/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+
+missing.log
+*.log

@@ -74,7 +74,7 @@ def process_session(
         good = [p for p in pdfs if f"_{expected_season}{expected_yy}_" in p[0]]
         expected_count = len(papers) * 2 * (1 if expected_season == "m" else 3)
         if len(good) < 4:
-            print(f"{name}: PapaCambridge incomplete – generating correct filenames")
+            print(f"{name}: primary listing incomplete/empty – generating standard filenames for multi-source fetch")
             pdfs = _fabricate(code, expected_season, expected_yy, papers)
         else:
             pdfs = good
