@@ -1,12 +1,15 @@
 import sys
+import time
 from urllib.parse import quote
 
 import requests
 from bs4 import BeautifulSoup
 
 from .constants import HEADERS, XTREME_BASE, XTREME_SUBJECTS
+from .http import get as http_get, is_transient
 
 _cache = {}
+_fail_until = {}
 _diagnosed = set()
 
 _CHALLENGE_MARKERS = (
@@ -42,6 +45,8 @@ def _fetch_listing(code):
     key = code
     if key in _cache:
         return _cache[key]
+    if _fail_until.get(key, 0) > time.time():
+        return {}
     trace = []
     url = _list_url(code)
     if not url:
@@ -50,15 +55,18 @@ def _fetch_listing(code):
         _diagnose(key, trace)
         return {}
     try:
-        r = requests.get(url, headers=HEADERS, timeout=45)
+        r = http_get(url, attempts=2, headers=HEADERS, timeout=45)
     except Exception as e:
         trace.append(f"{url} -----> EXCEPTION {e}")
-        _cache[key] = {}
+        _fail_until[key] = time.time() + 60
         _diagnose(key, trace)
         return {}
     if r.status_code != 200:
         trace.append(f"{url} -----> HTTP {r.status_code}")
-        _cache[key] = {}
+        if is_transient(r.status_code):
+            _fail_until[key] = time.time() + 60
+        else:
+            _cache[key] = {}
         _diagnose(key, trace)
         return {}
     body_lower = r.text.lower()

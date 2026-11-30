@@ -1,5 +1,5 @@
 BASE = "https://pastpapers.papacambridge.com"
-DELAY = 4
+DELAY = 3
 MAX_WORKERS = 10
 
 HEADERS = {

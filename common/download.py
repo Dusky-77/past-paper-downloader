@@ -7,6 +7,7 @@ import requests
 
 from .bestexamhelp import find_file as beh_find
 from .constants import DELAY, DYNAMICOPERS_BASE, HEADERS
+from .http import get as http_get
 from .naming import output_name
 from .pastpapers_co import find_file as ppco_find
 from .xtremepapers import find_file as xtreme_find
@@ -61,7 +62,7 @@ def _try_url(url, path, label="", referer=None):
     if referer:
         headers["Referer"] = referer
     try:
-        r = requests.get(url, headers=headers, timeout=60)
+        r = http_get(url, attempts=3, headers=headers, timeout=60)
     except Exception as e:
         if label:
             print(f"    [{label}] {url} -> EXCEPTION {e}", file=sys.stderr)

@@ -1,13 +1,16 @@
 import re
 import sys
+import time
 from urllib.parse import urljoin
 
 import requests
 from bs4 import BeautifulSoup
 
 from .constants import BESTEXAMHELP_BASE, BESTEXAMHELP_SUBJECTS, HEADERS
+from .http import get as http_get, is_transient
 
 _cache = {}
+_fail_until = {}
 _diagnosed = set()
 
 SEASON_SLUG = {"s": "summer", "w": "winter", "m": "march"}
@@ -41,6 +44,8 @@ def _fetch_session(code, year, season):
     key = (code, year, season)
     if key in _cache:
         return _cache[key]
+    if _fail_until.get(key, 0) > time.time():
+        return {}
     trace = []
     url = _session_url(code, year, season)
     if not url:
@@ -49,15 +54,18 @@ def _fetch_session(code, year, season):
         _diagnose(key, trace)
         return {}
     try:
-        r = requests.get(url, headers=HEADERS, timeout=30)
+        r = http_get(url, attempts=2, headers=HEADERS, timeout=30)
     except Exception as e:
         trace.append(f"{url} -----> EXCEPTION {e}")
-        _cache[key] = {}
+        _fail_until[key] = time.time() + 60
         _diagnose(key, trace)
         return {}
     if r.status_code != 200:
         trace.append(f"{url} -----> HTTP {r.status_code}")
-        _cache[key] = {}
+        if is_transient(r.status_code):
+            _fail_until[key] = time.time() + 60
+        else:
+            _cache[key] = {}
         _diagnose(key, trace)
         return {}
     body_lower = r.text.lower()

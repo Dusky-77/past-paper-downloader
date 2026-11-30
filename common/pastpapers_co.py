@@ -2,12 +2,16 @@ import re
 import sys
 from urllib.parse import unquote, urljoin
 
+import time
+
 import requests
 from bs4 import BeautifulSoup
 
 from .constants import HEADERS, PASTPAPERS_CO_BASE, PASTPAPERS_CO_SUBJECTS
+from .http import get as http_get, is_transient
 
 _cache = {}
+_fail_until = {}
 _diagnosed = set()
 
 SEASON_SLUGS_NEW = {"s": ["may-june"], "w": ["oct-nov"], "m": ["march"]}
@@ -38,7 +42,7 @@ _VARIANTS = ("11", "12", "13", "21", "22", "23")
 
 def _normalize_name(raw):
     stem = unquote(raw).rsplit(".", 1)[0]
-    text = re.sub(r"\s+", " ", stem.replace("_", " ")).strip().lower()
+    text = re.sub(r"\s+", " ", re.sub(r"[_-]", " ", stem)).strip().lower()
     code = re.match(r"(\d{4})\b", text)
     year = re.search(r"\b(20\d{2})\b", text)
     if not code or not year:
@@ -71,13 +75,13 @@ def _session_folders(base, year, season):
 
 def _fetch_links(url, trace):
     try:
-        r = requests.get(url, headers=HEADERS, timeout=30)
+        r = http_get(url, attempts=2, headers=HEADERS, timeout=30)
     except Exception as e:
         trace.append(f"{url} -----> EXCEPTION {e}")
-        return []
+        return None
     if r.status_code != 200:
         trace.append(f"{url} -----> HTTP {r.status_code}")
-        return []
+        return None if is_transient(r.status_code) else []
     body_lower = r.text.lower()
     if any(marker in body_lower for marker in _CHALLENGE_MARKERS):
         trace.append(
@@ -125,6 +129,8 @@ def get_session_files(code, year, season):
     key = (code, year, season)
     if key in _cache:
         return _cache[key]
+    if _fail_until.get(key, 0) > time.time():
+        return {}
     trace = []
     if code not in PASTPAPERS_CO_SUBJECTS:
         trace.append(f"code {code} not in PASTPAPERS_CO_SUBJECTS")
@@ -134,16 +140,24 @@ def get_session_files(code, year, season):
     level, slug = PASTPAPERS_CO_SUBJECTS[code]
     base = f"{PASTPAPERS_CO_BASE}/caie/{level}/{slug}"
     links = []
+    transient = False
     for folder in _session_folders(base, year, season):
-        links = _fetch_links(folder, trace)
-        if links:
+        got = _fetch_links(folder, trace)
+        if got is None:
+            transient = True
+        elif got:
+            links = got
             break
+    if not links and transient:
+        _fail_until[key] = time.time() + 60
+        _diagnose(key, trace)
+        return {}
     if not links:
         found = _discover_slug(code, level, trace)
         if found and found != slug:
             base = f"{PASTPAPERS_CO_BASE}/caie/{level}/{found}"
             for folder in _session_folders(base, year, season):
-                links = _fetch_links(folder, trace)
+                links = _fetch_links(folder, trace) or []
                 if links:
                     break
     by_name = {}

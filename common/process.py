@@ -1,4 +1,5 @@
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
@@ -11,10 +12,16 @@ from .pdfs import get_pdfs
 from .xtremepapers import get_all_files as xtreme_files
 
 
-def session_already_done(folder, expected_count):
+def session_already_done(folder, pdfs, naming, exact):
     if not folder.exists():
         return False
-    return len(list(folder.glob("*.pdf"))) >= expected_count * 0.8
+    if exact:
+        for n, _ in pdfs:
+            p = folder / output_name(n, naming)
+            if not (p.exists() and p.stat().st_size > 2000):
+                return False
+        return True
+    return len(list(folder.glob("*.pdf"))) >= len(pdfs) * 0.8
 
 
 def _fabricate(code, season, expected_yy, papers):
@@ -86,6 +93,7 @@ def process_session(
     if only_source and only_source != "primary":
         listed = _listed(only_source, code, year, expected_season, expected_yy)
         pdfs = sorted(listed.items()) if listed else _fabricate(code, expected_season, expected_yy, papers)
+        exact = bool(listed)
     else:
         listed = {}
         for src in ("bestexamhelp", "xtremepapers", "pastpapers.co"):
@@ -95,7 +103,8 @@ def process_session(
             for n, u in get_pdfs(surl, code):
                 if f"_{expected_season}{expected_yy}_" in n:
                     listed.setdefault(n, u)
-        if len(listed) >= 4:
+        exact = len(listed) >= 4
+        if exact:
             pdfs = sorted(listed.items())
         else:
             print(f"{name}: no source listed this session – generating standard filenames for multi-source fetch")
@@ -103,7 +112,7 @@ def process_session(
     if not pdfs:
         print(f"{name}: no pdfs")
         return
-    if (not flat) and session_already_done(folder, len(pdfs)) and not dry_run:
+    if (not flat) and session_already_done(folder, pdfs, naming, exact) and not dry_run:
         print(f"{name}: already done, skip")
         return
     src_note = f" [{only_source}]" if only_source else ""
@@ -119,11 +128,21 @@ def process_session(
             for n, u in pdfs
         }
         results = [fut.result() for fut in as_completed(futures)]
+    bad = [r for r in results if r.startswith("bad")]
+    if bad:
+        print(f"{name}: retrying {len(bad)} missing file(s) after a short pause")
+        time.sleep(5)
+        urls = dict(pdfs)
+        by_save = {output_name(n, naming): n for n, _ in pdfs}
+        for r in bad:
+            n = by_save.get(r[3:].strip().split(" (")[0])
+            if n:
+                results[results.index(r)] = download_one(n, urls[n], folder, code, only_source, naming)
     for r in sorted(results):
         print(r)
     bad = [r for r in results if r.startswith("bad")]
     if bad:
-        bad_names = [r.split()[1] for r in bad]
+        bad_names = [r[3:].strip() for r in bad]
         print(f"{name}: {len(bad)}/{len(results)} missing -> {bad_names}")
         with open(out_dir / "missing.log", "a") as f:
             for n in bad_names:
