@@ -11,8 +11,22 @@ _FRIENDLY = re.compile(
 )
 
 
+def _normalize_paper(paper):
+    """Map single-digit papers to XX form (variant 1).
+
+    Sources use qp_2/qp_02 for ICT practicals (and similar early papers).
+    Friendly naming turns those into P21/P31 instead of P2/P3 so that every paper has a two-digit code: 11, 21, 31, …
+    """
+    if not paper:
+        return paper
+    p = paper.lstrip("0") or "0"
+    if len(p) == 1:
+        return f"{p}1"
+    return paper
+
+
 def friendly_name(technical):
-    """Convert a technical filename into the down.py style, if possible."""
+    """Convert a technical filename into the friendly style, if possible"""
     m = _TECHNICAL.fullmatch(technical)
     if not m:
         return technical
@@ -21,18 +35,19 @@ def friendly_name(technical):
     year = 2000 + int(yy)
     if kind.lower() == "er":
         return f"{month} {year} ER.pdf"
+    paper = _normalize_paper(paper)
     return f"{month} {year} P{paper} {KIND_NAMES[kind.lower()]}.pdf"
 
 
 def output_name(technical, naming="technical"):
-    """Map an internal (technical) filename to the name used on disk."""
+    """Map a technical filename to the name used on disk"""
     if naming == "friendly":
         return friendly_name(technical)
     return technical
 
 
 def matches_kind(filename, kind, paper=None):
-    """True if filename is a paper of the given kind (and paper number)."""
+    """True if filename is a paper of the given kind (and paper number)"""
     m = _FRIENDLY.fullmatch(filename)
     if not m:
         return False

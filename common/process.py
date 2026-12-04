@@ -9,7 +9,8 @@ from .download import download_one
 from .naming import output_name
 from .pastpapers_co import get_session_files as ppco_files
 from .pdfs import get_pdfs
-from .xtremepapers import get_all_files as xtreme_files
+from .session_rules import ISLAMIYAT, MARCH_COMPONENTS, islamiyat_papers
+from .xtremepapers import covered_years as xtreme_years, get_all_files as xtreme_files
 
 
 def session_already_done(folder, pdfs, naming, exact):
@@ -35,16 +36,36 @@ def _fabricate(code, season, expected_yy, papers):
             papers = [p for p in papers if p in (1, 2, 3, 4)]
     pdfs = []
     kinds = [k for k in WANT if k in ("qp", "ms")]
+    if code in ISLAMIYAT:
+        for kind in kinds:
+            for pn in islamiyat_papers(yy):
+                fname = f"{code}_{season}{expected_yy}_{kind}_{pn}.pdf"
+                pdfs.append((fname, f"https://dummy/{fname}"))
+        if "er" in WANT:
+            fname = f"{code}_{season}{expected_yy}_er.pdf"
+            pdfs.append((fname, f"https://dummy/{fname}"))
+        return list(dict.fromkeys(pdfs))
+    if season == "m" and code in MARCH_COMPONENTS:
+        allowed = {str(p) for p in papers}
+        for kind in kinds:
+            for comp in MARCH_COMPONENTS[code]:
+                if comp[0] in allowed:
+                    fname = f"{code}_{season}{expected_yy}_{kind}_{comp}.pdf"
+                    pdfs.append((fname, f"https://dummy/{fname}"))
+        return list(dict.fromkeys(pdfs))
     for p in papers:
         for kind in kinds:
             variants = SESSION_VARIANTS.get(code, {}).get(season, (2,) if season == "m" else (1, 2, 3))
             for v in variants:
                 fname = f"{code}_{season}{expected_yy}_{kind}_{p}{v}.pdf"
                 pdfs.append((fname, f"https://dummy/{fname}"))
+            if yy <= 11:
+                fname = f"{code}_{season}{expected_yy}_{kind}_{p}.pdf"
+                pdfs.append((fname, f"https://dummy/{fname}"))
     if "er" in WANT:
         fname = f"{code}_{season}{expected_yy}_er.pdf"
         pdfs.append((fname, f"https://dummy/{fname}"))
-    return pdfs
+    return list(dict.fromkeys(pdfs))
 
 
 def _listed(source, code, year, season, yy):
@@ -103,12 +124,22 @@ def process_session(
             for n, u in get_pdfs(surl, code):
                 if f"_{expected_season}{expected_yy}_" in n:
                     listed.setdefault(n, u)
+        if not listed:
+            if expected_season == "m" and code not in MARCH_COMPONENTS:
+                print(f"{name}: no source lists this March session, skipping")
+                return
+            if expected_yy in xtreme_years(code):
+                print(f"{name}: not offered (xtremepapers covers {year} but has no {name.split('-', 1)[1]} files, nothing listed elsewhere), skipping")
+                return
         exact = len(listed) >= 4
         if exact:
             pdfs = sorted(listed.items())
         else:
             print(f"{name}: no source listed this session – generating standard filenames for multi-source fetch")
-            pdfs = _fabricate(code, expected_season, expected_yy, papers)
+            merged = dict(listed)
+            for n, u in _fabricate(code, expected_season, expected_yy, papers):
+                merged.setdefault(n, u)
+            pdfs = sorted(merged.items())
     if not pdfs:
         print(f"{name}: no pdfs")
         return
@@ -146,4 +177,4 @@ def process_session(
         print(f"{name}: {len(bad)}/{len(results)} missing -> {bad_names}")
         with open(out_dir / "missing.log", "a") as f:
             for n in bad_names:
-                f.write(f"{name}: {n}\n")
+                f.write(f"[{code}] {name}: {n}\n")

@@ -1,6 +1,7 @@
+import re
 import sys
 import time
-from urllib.parse import quote
+from urllib.parse import quote, unquote, urljoin
 
 import requests
 from bs4 import BeautifulSoup
@@ -78,12 +79,15 @@ def _fetch_listing(code):
     soup = BeautifulSoup(r.text, "html.parser")
     by_name = {}
     for a in soup.find_all("a", href=True):
-        href = a["href"]
+        href = a["href"].strip()
         name = a.get_text(strip=True)
-        if not name.endswith(".pdf"):
+        if not name.lower().endswith(".pdf"):
+            name = unquote(href.split("?")[0].rstrip("/").split("/")[-1])
+        if not name.lower().endswith(".pdf"):
             continue
-        if name.startswith(code) or name.startswith(f"{code}_"):
-            by_name[name] = _direct_url(code, name)
+        if name.startswith(code):
+            direct = urljoin(url, href) if href.lower().split("?")[0].endswith(".pdf") else _direct_url(code, name)
+            by_name[name.lower()] = direct
     trace.append(f"{url} -----> {len(by_name)} matching pdfs")
     _cache[key] = by_name
     _diagnose(key, trace, by_name)
@@ -103,8 +107,17 @@ def _diagnose(key, trace, by_name=None):
 
 def find_file(code, filename):
     files = _fetch_listing(code)
-    return files.get(filename)
+    return files.get(filename.lower())
 
 
 def get_all_files(code):
     return _fetch_listing(code)
+
+
+def covered_years(code):
+    out = set()
+    for n in _fetch_listing(code):
+        m = re.match(r"\d{4}_[swm](\d{2})_", n)
+        if m:
+            out.add(m.group(1))
+    return out

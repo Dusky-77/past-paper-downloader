@@ -40,25 +40,34 @@ _KINDS = (
 _VARIANTS = ("11", "12", "13", "21", "22", "23")
 
 
-def _normalize_name(raw):
+def _normalize_name(raw, code=None):
     stem = unquote(raw).rsplit(".", 1)[0]
+    if re.fullmatch(r"\d{4}_[swm]\d{2}_(?:qp|ms)_\d{1,2}|\d{4}_[swm]\d{2}_er", stem, re.I):
+        return stem.lower() + ".pdf"
     text = re.sub(r"\s+", " ", re.sub(r"[_-]", " ", stem)).strip().lower()
-    code = re.match(r"(\d{4})\b", text)
+    if re.search(r"\b(gt|grade thresholds?|specimen|syllabus)\b", text):
+        return None
+    m = re.match(r"(\d{4})(?=\s|$)", text)
+    code_s = m.group(1) if m and (code is None or m.group(1) == code) else code
     year = re.search(r"\b(20\d{2})\b", text)
-    if not code or not year:
+    if not code_s or not year:
         return None
-    if re.search(r"\b(june|jun|may)\b", text):
-        season = "s"
-    elif re.search(r"\b(november|nov|october|oct)\b", text):
-        season = "w"
-    elif re.search(r"\b(march|mar)\b", text):
-        season = "m"
-    else:
-        return None
+    sm = re.search(r"\b(june|jun|may)\b", text)
+    wm = re.search(r"\b(november|nov|october|oct)\b", text)
+    mm = re.search(r"\b(march|mar|february|feb)\b", text)
+    season = "s" if sm else "w" if wm else "m" if mm else None
+    if not season:
+        sc = re.search(r"\b([swm])(\d{2})\b", text)
+        if not sc:
+            return None
+        season = sc.group(1)
     kind = next((k for phrase, k in _KINDS if phrase in text), None)
     if not kind:
-        return None
-    base = f"{code.group(1)}_{season}{year.group(1)[2:]}_{kind}"
+        kc = re.search(r"\b(qp|ms|er)\b", text)
+        if not kc:
+            return None
+        kind = kc.group(1)
+    base = f"{code_s}_{season}{year.group(1)[2:]}_{kind}"
     if kind == "er":
         return f"{base}.pdf"
     variant = re.search(r"(?<!\d)(\d{1,2})$", text)
@@ -165,7 +174,7 @@ def get_session_files(code, year, season):
         raw = unquote(link.split("/")[-1])
         url = _to_download_url(link)
         by_name[raw] = url
-        norm = _normalize_name(raw)
+        norm = _normalize_name(raw, code)
         if norm:
             by_name.setdefault(norm, url)
     _cache[key] = by_name

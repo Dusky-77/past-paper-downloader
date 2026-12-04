@@ -6,7 +6,8 @@ import time
 import requests
 
 from .bestexamhelp import find_file as beh_find
-from .constants import DELAY, DYNAMICOPERS_BASE, HEADERS
+from .cambridgeassistant import find_file as ca_find
+from .constants import BASE, BESTEXAMHELP_SUBJECTS, DELAY, DYNAMICOPERS_BASE, HEADERS
 from .http import get as http_get
 from .naming import output_name
 from .pastpapers_co import find_file as ppco_find
@@ -14,9 +15,18 @@ from .xtremepapers import find_file as xtreme_find
 
 _dynamic_dead_lock = threading.Lock()
 _dynamic_failures = 0
-_DYNAMIC_FAILURE_LIMIT = 5
+_dynamic_dead_until = 0.0
+_DYNAMIC_FAILURE_LIMIT = 8
+_DYNAMIC_COOLDOWN = 120
 
-SOURCES = ("bestexamhelp", "xtremepapers", "dynamic", "pastpapers.co", "primary")
+SOURCES = (
+    "bestexamhelp",
+    "xtremepapers",
+    "pastpapers.co",
+    "dynamic",
+    "cambridgeassistant",
+    "primary",
+)
 
 
 _stats = {}
@@ -47,16 +57,25 @@ def stats_report():
 
 
 def _dynamic_is_dead():
-    return _dynamic_failures >= _DYNAMIC_FAILURE_LIMIT
+    return time.time() < _dynamic_dead_until
 
 
 def _record_dynamic_failure():
-    global _dynamic_failures
+    global _dynamic_failures, _dynamic_dead_until
     with _dynamic_dead_lock:
         _dynamic_failures += 1
+        if _dynamic_failures >= _DYNAMIC_FAILURE_LIMIT:
+            _dynamic_dead_until = time.time() + _DYNAMIC_COOLDOWN
+            _dynamic_failures = 0
 
 
-def _try_url(url, path, label="", referer=None):
+def _record_dynamic_success():
+    global _dynamic_failures
+    with _dynamic_dead_lock:
+        _dynamic_failures = 0
+
+
+def _try_url(url, path, label="", referer=None, status_out=None):
     headers = dict(HEADERS)
     headers["Accept"] = "application/pdf,*/*;q=0.8"
     if referer:
@@ -67,6 +86,8 @@ def _try_url(url, path, label="", referer=None):
         if label:
             print(f"    [{label}] {url} -> EXCEPTION {e}", file=sys.stderr)
         return False
+    if status_out is not None:
+        status_out.append(r.status_code)
     if r.status_code != 200:
         if label:
             print(f"    [{label}] {url} -> HTTP {r.status_code}", file=sys.stderr)
@@ -104,6 +125,9 @@ def download_one(name, url, folder, code, only_source=None, naming="technical"):
         if not parsed:
             return False
         c, season, year, _, _ = parsed
+        # Subject not hosted on bestexamhelp so skip
+        if c not in BESTEXAMHELP_SUBJECTS:
+            return False
         real = beh_find(c, year, season, name)
         if real is None:
             print(
@@ -126,7 +150,12 @@ def download_one(name, url, folder, code, only_source=None, naming="technical"):
                 file=sys.stderr,
             )
             return False
-        return _try_url(real, path, "pastpapers.co", referer="https://pastpapers.co/")
+        if _try_url(real, path, "pastpapers.co", referer="https://pastpapers.co/"):
+            return True
+        direct = real.split("?")[0].replace("/api/file/", "/", 1)
+        if direct != real:
+            return _try_url(direct, path, "pastpapers.co", referer="https://pastpapers.co/")
+        return False
 
     def try_xtreme():
         real = xtreme_find(code, name)
@@ -143,21 +172,64 @@ def download_one(name, url, folder, code, only_source=None, naming="technical"):
     def try_dynamic():
         if _dynamic_is_dead():
             return False
-        ok = _try_url(f"{DYNAMICOPERS_BASE}/{name}", path, "dynamic")
-        if not ok:
+        status = []
+        ok = _try_url(f"{DYNAMICOPERS_BASE}/{name}", path, "dynamic", status_out=status)
+        if ok:
+            _record_dynamic_success()
+        elif not status or status[0] != 404:
             _record_dynamic_failure()
         return ok
 
-    def try_primary():
-        if url.startswith("https://dummy/"):
+    def try_cambridgeassistant():
+        if not parsed:
             return False
-        return _try_url(url, path, "primary")
+        c, season, year, _, _ = parsed
+        real = ca_find(c, year, season, name)
+        if real is None:
+            return False
+        headers = dict(HEADERS)
+        headers.update(
+            {
+                "Accept": "application/pdf,*/*;q=0.8",
+                "Origin": "https://cambridgeassistant.com",
+                "Referer": "https://cambridgeassistant.com/",
+            }
+        )
+        try:
+            r = http_get(real, attempts=2, headers=headers, timeout=60)
+        except Exception as e:
+            print(f"    [cambridgeassistant] {name} -> EXCEPTION {e}", file=sys.stderr)
+            return False
+        if r.status_code != 200:
+            print(
+                f"    [cambridgeassistant] {name} -> HTTP {r.status_code}",
+                file=sys.stderr,
+            )
+            return False
+        data = r.content
+        if len(data) >= 2000 and data.startswith(b"%PDF"):
+            path.write_bytes(data)
+            return True
+        print(
+            f"    [cambridgeassistant] {name} -> HTTP 200 but not a valid PDF "
+            f"({len(data)} bytes, starts with {data[:20]!r})",
+            file=sys.stderr,
+        )
+        return False
+
+    def try_primary():
+        if url and not url.startswith("https://dummy/"):
+            if _try_url(url, path, "primary"):
+                return True
+        direct = f"{BASE}/directories/CAIE/CAIE-pastpapers/upload/{name}"
+        return _try_url(direct, path, "primary")
 
     order = {
         "bestexamhelp": try_bestexamhelp,
         "pastpapers.co": try_ppco,
         "xtremepapers": try_xtreme,
         "dynamic": try_dynamic,
+        "cambridgeassistant": try_cambridgeassistant,
         "primary": try_primary,
     }
 

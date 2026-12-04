@@ -1,6 +1,6 @@
 BASE = "https://pastpapers.papacambridge.com"
 DELAY = 3
-MAX_WORKERS = 10
+MAX_WORKERS = 6
 
 HEADERS = {
     "User-Agent": (
@@ -17,7 +17,7 @@ HEADERS = {
 
 WANT = {"qp", "ms"}
 
-# Naming styles offered when the program starts.
+# Naming styles offered when the program starts
 #   "technical": 0620_w24_qp_11.pdf  (current behavior)
 #   "friendly":  Oct 2024 P11 Q.pdf  (same style as down.py)
 NAMING_MODES = {
@@ -124,6 +124,7 @@ XTREME_SUBJECTS = {
     "9231": ("AS and A Level", "Mathematics - Further (9231)"),
 }
 
+# never fetched because they dont exist on beh: 0417 (ICT), 2058, 2217, 2251, 5014, 0264, 7081
 BESTEXAMHELP_SUBJECTS = {
     "0610": ("cambridge-igcse", "biology-0610"),
     "5090": ("cambridge-o-level", "biology-5090"),
@@ -141,19 +142,12 @@ BESTEXAMHELP_SUBJECTS = {
     "7707": ("cambridge-o-level", "accounting-7707"),
     "0455": ("cambridge-igcse", "economics-0455"),
     "2281": ("cambridge-o-level", "economics-2281"),
-    "0417": ("cambridge-igcse", "information-and-communication-technology-0417"),
     "0450": ("cambridge-igcse", "business-studies-0450"),
     "7115": ("cambridge-o-level", "business-studies-7115"),
-    "0264": ("cambridge-igcse", "business-0264"),
-    "7081": ("cambridge-o-level", "business-7081"),
     "0493": ("cambridge-igcse", "islamiyat-0493"),
-    "2058": ("cambridge-o-level", "islamiyat-2058"),
     "0680": ("cambridge-igcse", "environmental-management-0680"),
-    "5014": ("cambridge-o-level", "environmental-management-5014"),
     "0460": ("cambridge-igcse", "geography-0460"),
-    "2217": ("cambridge-o-level", "geography-2217"),
     "0495": ("cambridge-igcse", "sociology-0495"),
-    "2251": ("cambridge-o-level", "sociology-2251"),
     "9700": ("cambridge-international-a-level", "biology-9700"),
     "9701": ("cambridge-international-a-level", "chemistry-9701"),
     "9702": ("cambridge-international-a-level", "physics-9702"),

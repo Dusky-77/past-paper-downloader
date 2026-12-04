@@ -115,12 +115,12 @@ def main():
 
     print("\nLayout:")
     print("  1  Folder-wise (one folder per session, as before)")
-    print("  2  Single folder (all PDFs in one 'all_papers' directory)")
+    print("  2  Single folder (all PDFs in one subject folder, e.g. '0417 IGCSE ICT')")
     flat = input("Layout (1/2) [1]: ").strip() == "2"
 
     print("\nModes:")
     print(
-        "  1  Full range (fallbacks: bestexamhelp -> xtremepapers -> dynamic -> pastpapers.co -> papacambridge)"
+        "  1  Full range (fallbacks: bestexamhelp -> xtremepapers -> pastpapers.co -> dynamic -> Cambridge Assistant -> papacambridge)"
     )
     print("  2  Single year from one specific source only")
     mode = input("Mode (1/2): ").strip()

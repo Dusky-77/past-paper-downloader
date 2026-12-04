@@ -61,7 +61,7 @@ Tool to download and compile Cambridge IGCSE / O-Level / A-Level past papers + m
 - Downloads QP + MS + ER (controlled by `WANT` in `common/constants.py`)
 - Skips already-downloaded papers
 - Multithreaded with delays
-- Automatic fallbacks: bestexamhelp → xtremepapers → DynamicPapers → pastpapers.co → **PapaCambridge (last)**
+- Automatic fallbacks: bestexamhelp → xtremepapers → pastpapers.co → DynamicPapers → Cambridge Assistant → **PapaCambridge (last)**
 - Mode 2: single year from one chosen source only (no fallback chain)
 - Year-aware paper sets
 - Two naming styles:
@@ -69,7 +69,7 @@ Tool to download and compile Cambridge IGCSE / O-Level / A-Level past papers + m
   - 2: friendly style (`Oct 2024 P11 Q.pdf`)
 - **Layout choice**:
   - 1: folder-wise (one folder per session)
-  - 2: single folder (`all_papers/`)
+  - 2: single folder named after the subject (e.g. `0417 IGCSE ICT/`)
 - Business code migration: selecting 0450 or 7115 with `year_to ≥ 2027` automatically also fetches the new codes 0264/7081
 
 ## Setup
@@ -84,4 +84,4 @@ pip install -r requirements.txt
 python main.py
 ```
 
-Follow the interactive prompts for code, naming, layout, mode and years.
+Follow the prompts for code, naming, layout, mode and years.

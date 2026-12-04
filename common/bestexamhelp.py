@@ -12,6 +12,7 @@ from .http import get as http_get, is_transient
 _cache = {}
 _fail_until = {}
 _diagnosed = set()
+_absent = set()
 
 SEASON_SLUG = {"s": "summer", "w": "winter", "m": "march"}
 
@@ -46,13 +47,12 @@ def _fetch_session(code, year, season):
         return _cache[key]
     if _fail_until.get(key, 0) > time.time():
         return {}
-    trace = []
+    # Subject not hosted on bestexamhelp so skip entirely
     url = _session_url(code, year, season)
     if not url:
-        trace.append(f"code {code} not in BESTEXAMHELP_SUBJECTS or bad season")
         _cache[key] = {}
-        _diagnose(key, trace)
         return {}
+    trace = []
     try:
         r = http_get(url, attempts=2, headers=HEADERS, timeout=30)
     except Exception as e:
@@ -66,6 +66,8 @@ def _fetch_session(code, year, season):
             _fail_until[key] = time.time() + 60
         else:
             _cache[key] = {}
+            if r.status_code == 404:
+                _absent.add(key)
         _diagnose(key, trace)
         return {}
     body_lower = r.text.lower()
@@ -110,6 +112,8 @@ def _diagnose(key, trace, by_name=None):
 
 def find_file(code, year, season, filename):
     files = _fetch_session(code, year, season)
+    if (code, year, season) in _absent:
+        return None
     if filename in files:
         return files[filename]
     if files:
