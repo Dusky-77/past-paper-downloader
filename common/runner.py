@@ -2,7 +2,7 @@ from pathlib import Path
 
 from .config.settings import WANT
 from .download.stats import reset_stats, stats_report
-from .files.merge import collect_and_merge, collect_and_merge_er
+from .files.merge import collect_and_merge, collect_and_merge_er, collect_and_merge_in
 from .sessions.listing import get_sessions
 from .sessions.process import process_session
 
@@ -28,12 +28,16 @@ def run_subject(code, name, path, papers, year_from, year_to, dry_run, extra_ses
     if not dry_run and not flat:
         # Yearly merges with the folder-per-session layout
         print("\nmerging per paper...")
+        merged_in = False
         for kind in WANT:
             if kind in ("qp", "ms"):
                 for paper in papers:
                     collect_and_merge(kind, paper, year_from, year_to, code, out_dir, naming)
             elif kind == "er":
                 collect_and_merge_er(year_from, year_to, code, out_dir, naming)
+            elif kind in ("in", "in1", "in2", "i2") and not merged_in:
+                collect_and_merge_in(year_from, year_to, code, out_dir, naming)
+                merged_in = True
     if not dry_run:
         print("\n" + stats_report())
     print(f"\n[{code}] done")

@@ -15,6 +15,14 @@ HEADERS = {
     "Upgrade-Insecure-Requests": "1",
 }
 
-WANT = {"er"}
+WANT = {"qp", "ms"}
 # "in", "i2", "in1", "in2" (for 0460 inserts)
 # "qp", "ms", "qp"
+
+# Sessions to skip completely for every subject (year, season)
+# season codes: "m" = March, "s" = May/June, "w" = Oct/Nov
+# Example: skip 2026 Oct/Nov for all subjects until papers are released (remove it later when u want to fetch them)
+SESSION_TO_SKIP_FOR_ALL_SUBJECTS = [
+    (2026, "w"),
+    # (2027, "m"),
+]

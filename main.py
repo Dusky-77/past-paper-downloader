@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
 from common.constants import DEFAULT_NAMING, NAMING_MODES
 from subjects.accounting import igcse as acc_igcse
 from subjects.accounting import olevel as acc_olevel
@@ -56,9 +58,9 @@ SUBJECTS = {
     "0580": ("IGCSE Mathematics", math_igcse),
     "4024": ("O-Level Mathematics", math_olevel),
     "9709": ("A-Level Mathematics", math_alevel),
-    "9231": ("A-Level Further Mathematics", further_math_alevel),
     "0606": ("IGCSE Additional Mathematics", addmath_igcse),
     "4037": ("O-Level Additional Mathematics", addmath_olevel),
+    "9231": ("A-Level Further Mathematics", further_math_alevel),
     "0478": ("IGCSE Computer Science", cs_igcse),
     "2210": ("O-Level Computer Science", cs_olevel),
     "9618": ("A-Level Computer Science", cs_alevel),
@@ -69,10 +71,9 @@ SUBJECTS = {
     "2281": ("O-Level Economics", eco_olevel),
     "9708": ("A-Level Economics", eco_alevel),
     "0417": ("IGCSE ICT", ict_igcse),
-    "0450": ("IGCSE Business Studies (also tries 0264 from 2027)", bus_igcse),
-    "7115": ("O-Level Business Studies (also tries 7081 from 2027)", bus_olevel),
-    "0264": ("IGCSE Business (2027+)", bus_igcse),
-    "7081": ("O-Level Business (2027+)", bus_olevel),
+    "9626": ("A-Level Information Technology / ICT", ict_alevel),
+    "0450": ("IGCSE Business Studies", bus_igcse),
+    "7115": ("O-Level Business Studies", bus_olevel),
     "9609": ("A-Level Business", bus_alevel),
     "0493": ("IGCSE Islamiyat", isl_igcse),
     "2058": ("O-Level Islamiyat", isl_olevel),
@@ -87,7 +88,6 @@ SUBJECTS = {
     "2251": ("O-Level Sociology", soc_olevel),
     "9699": ("A-Level Sociology", soc_alevel),
     "9990": ("A-Level Psychology", psy_alevel),
-    "9626": ("A-Level Information Technology / ICT", ict_alevel),
 }
 
 SOURCES = {
@@ -98,18 +98,65 @@ SOURCES = {
     "5": "primary",
 }
 
+MAX_SUBJECTS = 5
 
-def main():
+
+def _print_available():
     print("Available codes:")
     for code, (name, _) in sorted(SUBJECTS.items()):
         print(f"  {code}  {name}")
-    code = input("\nEnter subject code: ").strip()
-    if code not in SUBJECTS:
-        print("Unknown code")
-        return
-    name, module = SUBJECTS[code]
-    print(f"Selected: {name}")
 
+
+def _select_subjects():
+    """Return a list of (code, name, module) tuples (1 MAX_SUBJECTS)"""
+    _print_available()
+    multi = input("\nFetch multiple subjects? (y/n) [n]: ").strip().lower()
+    if multi not in ("y", "yes"):
+        code = input("\nEnter subject code: ").strip()
+        if code not in SUBJECTS:
+            print("Unknown code")
+            return []
+        name, module = SUBJECTS[code]
+        print(f"Selected: {name}")
+        return [(code, name, module)]
+
+    selected = []
+    selected_codes = set()
+    print(f"\nEnter up to {MAX_SUBJECTS} subject codes.")
+    print('Type a code to add, or "finish" (or empty) when done.\n')
+    while len(selected) < MAX_SUBJECTS:
+        remaining = MAX_SUBJECTS - len(selected)
+        prompt = f"Subject code ({len(selected)}/{MAX_SUBJECTS}, {remaining} left) [finish]: "
+        raw = input(prompt).strip()
+        if not raw or raw.lower() in ("finish", "done", "f", "d"):
+            break
+        code = raw
+        if code not in SUBJECTS:
+            print(f"  Unknown code: {code}")
+            continue
+        if code in selected_codes:
+            print(f"  Already selected: {code}")
+            continue
+        name, module = SUBJECTS[code]
+        selected.append((code, name, module))
+        selected_codes.add(code)
+        print(f"  + {code}  {name}")
+        if len(selected) >= MAX_SUBJECTS:
+            print(f"  Max of {MAX_SUBJECTS} reached.")
+            break
+
+    if not selected:
+        print("No subjects selected.")
+        return []
+
+    print("\nSelected subjects:")
+    for code, name, _ in selected:
+        print(f"  {code}  {name}")
+    return selected
+
+
+def _collect_common_options():
+    """Collect naming, layout, mode, years, dry-run once for all subjects"""
     print("\nNaming:")
     print("  1  Technical  (0620_w24_qp_11.pdf)")
     print("  2  Friendly  (Oct 2024 P11 Q.pdf)")
@@ -128,6 +175,7 @@ def main():
     )
     print("  2  Single year from one specific source only")
     mode = input("Mode (1/2): ").strip()
+
     if mode == "2":
         year = int(input("Year (e.g. 2024): ").strip())
         print("\nSources:")
@@ -139,17 +187,90 @@ def main():
         src = input("Source (1-5): ").strip()
         if src not in SOURCES:
             print("Unknown source")
-            return
+            return None
         only = SOURCES[src]
         dry = input("Dry run? (y/n): ").strip().lower() in ("y", "yes")
-        print(f"\nPulling {year} only from {only}  (flat={flat})")
-        module.run(year, year, dry, only_source=only, naming=naming, flat=flat)
-    else:
-        year_from = int(input("Year from (e.g. 2014): ").strip())
-        year_to = int(input("Year to   (e.g. 2026): ").strip())
-        dry = input("Dry run? (y/n): ").strip().lower() in ("y", "yes")
-        print(f"\nRange {year_from}-{year_to}  (flat={flat})")
-        module.run(year_from, year_to, dry, naming=naming, flat=flat)
+        return {
+            "mode": 2,
+            "year_from": year,
+            "year_to": year,
+            "only_source": only,
+            "naming": naming,
+            "flat": flat,
+            "dry": dry,
+        }
+
+    year_from = int(input("Year from (e.g. 2014): ").strip())
+    year_to = int(input("Year to   (e.g. 2026): ").strip())
+    dry = input("Dry run? (y/n): ").strip().lower() in ("y", "yes")
+    return {
+        "mode": 1,
+        "year_from": year_from,
+        "year_to": year_to,
+        "only_source": None,
+        "naming": naming,
+        "flat": flat,
+        "dry": dry,
+    }
+
+
+def _run_one(code, name, module, opts):
+    """Run a single subject with the shared options. Returns (code, ok, error)"""
+    try:
+        print(f"\n========== STARTING {code} ({name}) ==========")
+        if opts["mode"] == 2:
+            module.run(
+                opts["year_from"],
+                opts["year_to"],
+                opts["dry"],
+                only_source=opts["only_source"],
+                naming=opts["naming"],
+                flat=opts["flat"],
+            )
+        else:
+            module.run(
+                opts["year_from"],
+                opts["year_to"],
+                opts["dry"],
+                naming=opts["naming"],
+                flat=opts["flat"],
+            )
+        print(f"========== FINISHED {code} ==========")
+        return code, True, None
+    except Exception as e:
+        print(f"========== FAILED {code}: {e} ==========")
+        return code, False, str(e)
+
+
+def main():
+    selected = _select_subjects()
+    if not selected:
+        return
+
+    opts = _collect_common_options()
+    if opts is None:
+        return
+
+    if len(selected) == 1:
+        code, name, module = selected[0]
+        _run_one(code, name, module, opts)
+        return
+
+    # Multiple subjects so run in parallel
+    print(f"\nStarting {len(selected)} subjects in parallel (max workers={len(selected)})...")
+    results = []
+    with ThreadPoolExecutor(max_workers=len(selected)) as ex:
+        futures = {
+            ex.submit(_run_one, code, name, module, opts): code
+            for code, name, module in selected
+        }
+        for fut in as_completed(futures):
+            results.append(fut.result())
+
+    print("\n========== ALL SUBJECTS COMPLETE ==========")
+    for code, ok, err in sorted(results):
+        status = "OK" if ok else f"FAILED ({err})"
+        print(f"  {code}: {status}")
 
 
 if __name__ == "__main__":

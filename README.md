@@ -1,6 +1,6 @@
 # Past Paper Fetcher
 
-Tool to download and compile Cambridge IGCSE/O level/A level past papers + mark schemes into yearly combined PDFs
+Download Cambridge IGCSE / O-Level / A-Level past papers (QP, MS, ER, Inserts) from multiple free sources with automatic fallbacks.
 
 ## Supported subjects
 
@@ -60,7 +60,8 @@ Tool to download and compile Cambridge IGCSE/O level/A level past papers + mark 
 
 ## Features
 
-- Downloads QP + MS + ER (controlled by `WANT` in `common/constants.py`)
+- Downloads QP + MS + ER + Inserts (controlled by `WANT` in `common/config/settings.py`)
+- **Multi-subject mode**: select up to 5 subjects at once and run them in parallel
 - Skips already-downloaded papers
 - Multithreaded with delays
 - Automatic fallbacks: bestexamhelp → xtremepapers → pastpapers.co → DynamicPapers → Cambridge Assistant → **PapaCambridge (last)**
@@ -72,6 +73,7 @@ Tool to download and compile Cambridge IGCSE/O level/A level past papers + mark 
 - **Layout choice**:
   - 1: folder-wise (one folder per session)
   - 2: single folder named after the subject (e.g. `0417 IGCSE ICT/`)
+- Yearly merges: QP / MS per paper, plus ER Yearlies and IN Yearlies
 - Business code migration: selecting 0450 or 7115 with `year_to ≥ 2027` automatically also fetches the new codes 0264/7081
 
 ## Setup
@@ -86,4 +88,26 @@ pip install -r requirements.txt
 python main.py
 ```
 
-Follow the prompts for code, naming, layout, mode and years.
+### Single subject
+
+1. Choose **n** when asked “Fetch multiple subjects?”
+2. Enter one subject code
+3. Follow the prompts for naming, layout, mode and years
+
+### Multiple subjects (parallel)
+
+1. Choose **y** when asked “Fetch multiple subjects?”
+2. Enter subject codes one by one (max 5)
+3. Type `finish` (or press Enter) when done
+4. Set naming/layout/mode/years **once** and they apply to every selected subject
+5. All selected subjects run in parallel
+
+## Controlling what is downloaded
+
+Edit `common/config/settings.py`:
+
+```python
+WANT = {"qp", "ms", "er", "in"}   # example
+```
+
+Supported kinds: `qp`, `ms`, `er`, `in` (also `in1` / `in2` / `i2` for Geography).
