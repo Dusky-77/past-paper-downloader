@@ -7,8 +7,10 @@ import time
 import requests
 from bs4 import BeautifulSoup
 
-from .constants import HEADERS, PASTPAPERS_CO_BASE, PASTPAPERS_CO_SUBJECTS
-from .http import get as http_get, is_transient
+from ..config.settings import HEADERS
+from ..config.subjects_pastpapers_co import PASTPAPERS_CO_SUBJECTS
+from ..config.urls import PASTPAPERS_CO_BASE
+from ..net.http import get as http_get, is_transient
 
 _cache = {}
 _fail_until = {}
@@ -42,7 +44,7 @@ _VARIANTS = ("11", "12", "13", "21", "22", "23")
 
 def _normalize_name(raw, code=None):
     stem = unquote(raw).rsplit(".", 1)[0]
-    if re.fullmatch(r"\d{4}_[swm]\d{2}_(?:qp|ms)_\d{1,2}|\d{4}_[swm]\d{2}_er", stem, re.I):
+    if re.fullmatch(r"\d{4}_[swm]\d{2}_(?:qp|ms|in|i2|in1|in2)_\d{1,2}|\d{4}_[swm]\d{2}_er", stem, re.I):
         return stem.lower() + ".pdf"
     text = re.sub(r"\s+", " ", re.sub(r"[_-]", " ", stem)).strip().lower()
     if re.search(r"\b(gt|grade thresholds?|specimen|syllabus)\b", text):

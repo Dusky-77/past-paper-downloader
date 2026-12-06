@@ -6,8 +6,10 @@ from urllib.parse import quote, unquote, urljoin
 import requests
 from bs4 import BeautifulSoup
 
-from .constants import HEADERS, XTREME_BASE, XTREME_SUBJECTS
-from .http import get as http_get, is_transient
+from ..config.settings import HEADERS
+from ..config.subjects_xtreme import XTREME_SUBJECTS
+from ..config.urls import XTREME_BASE
+from ..net.http import get as http_get, is_transient
 
 _cache = {}
 _fail_until = {}
@@ -121,3 +123,14 @@ def covered_years(code):
         if m:
             out.add(m.group(1))
     return out
+
+_ORDER = {"m": 0, "s": 1, "w": 2}
+
+
+def has_later_session(code, yy, season):
+    cur = (int(yy), _ORDER[season])
+    for n in _fetch_listing(code):
+        m = re.match(r"\d{4}_([swm])(\d{2})_", n)
+        if m and (int(m.group(2)), _ORDER[m.group(1)]) > cur:
+            return True
+    return False

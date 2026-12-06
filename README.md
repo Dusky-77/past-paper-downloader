@@ -1,6 +1,6 @@
 # Past Paper Fetcher
 
-Tool to download and compile Cambridge IGCSE / O-Level / A-Level past papers + mark schemes into yearly combined PDFs.
+Tool to download and compile Cambridge IGCSE/O level/A level past papers + mark schemes into yearly combined PDFs
 
 ## Supported subjects
 
@@ -31,6 +31,8 @@ Tool to download and compile Cambridge IGCSE / O-Level / A-Level past papers + m
 | 7081 | O-Level Business (2027+) |
 | 0493 | IGCSE Islamiyat |
 | 2058 | O-Level Islamiyat |
+| 0448 | IGCSE Pakistan Studies |
+| 2059 | O-Level Pakistan Studies |
 | 0680 | IGCSE Environmental Management |
 | 5014 | O-Level Environmental Management |
 | 0460 | IGCSE Geography |

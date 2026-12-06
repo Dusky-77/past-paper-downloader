@@ -1,20 +1,22 @@
 import re
 
-from .constants import KIND_NAMES, MONTH_NAMES
+from ..config.naming_modes import KIND_NAMES, KIND_PATTERN, MONTH_NAMES
 
-# 0620_w24_qp_11.pdf / 0620_w24_ms_11.pdf / 0620_w24_er.pdf
-_TECHNICAL = re.compile(r"(\d{4})_([swm])(\d{2})_(qp|ms|er)(?:_(\d+))?\.pdf", re.I)
+# 0620_w24_qp_11.pdf / 0460_s24_in_12.pdf / 0460_s24_i2_22.pdf
+_TECHNICAL = re.compile(
+    rf"(\d{{4}})_([swm])(\d{{2}})_({KIND_PATTERN})(?:_(\d+))?\.pdf", re.I
+)
 
-# Oct 2024 P11 Q.pdf / Oct 2024 P11 MS.pdf / Oct 2024 ER.pdf
+# Oct 2024 P11 Q.pdf / Jun 2024 P12 IN.pdf / Jun 2024 P22 IN2.pdf
 _FRIENDLY = re.compile(
-    r"([A-Za-z]{3}) (\d{4}) (?:P(\d+) )?(Q|MS|ER)\.pdf", re.I
+    r"([A-Za-z]{3}) (\d{4}) (?:P(\d+) )?(Q|MS|ER|IN|IN2)\.pdf", re.I
 )
 
 
 def _normalize_paper(paper):
-    """Map single-digit papers to XX form (variant 1).
+    """Map single-digit papers to consistent XX form (variant 1).
 
-    Sources use qp_2/qp_02 for ICT practicals (and similar early papers).
+    Sources use qp_2 / qp_02 for ICT practicals (and similar early papers).
     Friendly naming turns those into P21/P31 instead of P2/P3 so that every paper has a two-digit code: 11, 21, 31, …
     """
     if not paper:
@@ -26,7 +28,7 @@ def _normalize_paper(paper):
 
 
 def friendly_name(technical):
-    """Convert a technical filename into the friendly style, if possible"""
+    """Convert a technical filename into the down.py style, if possible"""
     m = _TECHNICAL.fullmatch(technical)
     if not m:
         return technical

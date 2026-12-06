@@ -1,116 +1,21 @@
-import re
 import sys
-import threading
 import time
+from urllib.parse import quote
 
-import requests
+from ..config.settings import BASE, DELAY, HEADERS
+from ..config.subjects_bestexamhelp import BESTEXAMHELP_SUBJECTS
+from ..config.urls import DYNAMICOPERS_BASE
+from ..files.naming import output_name
+from ..net.http import get as http_get
+from ..sources.bestexamhelp import find_file as beh_find
+from ..sources.cambridgeassistant import find_file as ca_find
+from ..sources.pastpapers_co import find_file as ppco_find
+from ..sources.xtremepapers import find_file as xtreme_find
+from .dynamic import _dynamic_is_dead, _dynamic_long_names, _record_dynamic_failure, _record_dynamic_success
+from .fetch import _try_url
+from .parse import _parse_name
+from .stats import SOURCES, _record
 
-from .bestexamhelp import find_file as beh_find
-from .cambridgeassistant import find_file as ca_find
-from .constants import BASE, BESTEXAMHELP_SUBJECTS, DELAY, DYNAMICOPERS_BASE, HEADERS
-from .http import get as http_get
-from .naming import output_name
-from .pastpapers_co import find_file as ppco_find
-from .xtremepapers import find_file as xtreme_find
-
-_dynamic_dead_lock = threading.Lock()
-_dynamic_failures = 0
-_dynamic_dead_until = 0.0
-_DYNAMIC_FAILURE_LIMIT = 8
-_DYNAMIC_COOLDOWN = 120
-
-SOURCES = (
-    "bestexamhelp",
-    "xtremepapers",
-    "pastpapers.co",
-    "dynamic",
-    "cambridgeassistant",
-    "primary",
-)
-
-
-_stats = {}
-_stats_lock = threading.Lock()
-
-
-def reset_stats():
-    with _stats_lock:
-        _stats.clear()
-
-
-def _record(src):
-    with _stats_lock:
-        _stats[src] = _stats.get(src, 0) + 1
-
-
-def stats_report():
-    lines = ["Files fetched:"]
-    total = 0
-    for i, src in enumerate((s for s in SOURCES if _stats.get(s)), 1):
-        lines.append(f"{i}. {src}: {_stats[src]} files")
-        total += _stats[src]
-    if total == 0:
-        lines.append("none")
-    else:
-        lines.append(f"total: {total} files")
-    return "\n".join(lines)
-
-
-def _dynamic_is_dead():
-    return time.time() < _dynamic_dead_until
-
-
-def _record_dynamic_failure():
-    global _dynamic_failures, _dynamic_dead_until
-    with _dynamic_dead_lock:
-        _dynamic_failures += 1
-        if _dynamic_failures >= _DYNAMIC_FAILURE_LIMIT:
-            _dynamic_dead_until = time.time() + _DYNAMIC_COOLDOWN
-            _dynamic_failures = 0
-
-
-def _record_dynamic_success():
-    global _dynamic_failures
-    with _dynamic_dead_lock:
-        _dynamic_failures = 0
-
-
-def _try_url(url, path, label="", referer=None, status_out=None):
-    headers = dict(HEADERS)
-    headers["Accept"] = "application/pdf,*/*;q=0.8"
-    if referer:
-        headers["Referer"] = referer
-    try:
-        r = http_get(url, attempts=3, headers=headers, timeout=60)
-    except Exception as e:
-        if label:
-            print(f"    [{label}] {url} -> EXCEPTION {e}", file=sys.stderr)
-        return False
-    if status_out is not None:
-        status_out.append(r.status_code)
-    if r.status_code != 200:
-        if label:
-            print(f"    [{label}] {url} -> HTTP {r.status_code}", file=sys.stderr)
-        return False
-    data = r.content
-    if len(data) >= 2000 and data.startswith(b"%PDF"):
-        path.write_bytes(data)
-        return True
-    if label:
-        print(
-            f"    [{label}] {url} -> HTTP 200 but not a valid PDF "
-            f"({len(data)} bytes, starts with {data[:20]!r})",
-            file=sys.stderr,
-        )
-    return False
-
-
-def _parse_name(name):
-    m = re.match(r"(\d{4})_([swm])(\d{2})_(qp|ms|er)(?:_(\d+))?\.pdf", name)
-    if not m:
-        return None
-    c, season, yy, kind, paper = m.groups()
-    return c, season, 2000 + int(yy), kind, paper
 
 
 def download_one(name, url, folder, code, only_source=None, naming="technical"):
@@ -125,15 +30,12 @@ def download_one(name, url, folder, code, only_source=None, naming="technical"):
         if not parsed:
             return False
         c, season, year, _, _ = parsed
-        # Subject not hosted on bestexamhelp so skip
+        # Subject not hosted on bestexamhelp at all so skip silently
         if c not in BESTEXAMHELP_SUBJECTS:
             return False
         real = beh_find(c, year, season, name)
         if real is None:
-            print(
-                f"    [bestexamhelp] {name} -> not found",
-                file=sys.stderr,
-            )
+            # Session may simply not exist for early years; stay quiet
             return False
         return _try_url(
             real, path, "bestexamhelp", referer="https://bestexamhelp.com/"
@@ -173,12 +75,51 @@ def download_one(name, url, folder, code, only_source=None, naming="technical"):
         if _dynamic_is_dead():
             return False
         status = []
-        ok = _try_url(f"{DYNAMICOPERS_BASE}/{name}", path, "dynamic", status_out=status)
-        if ok:
+        # 1) Classic short name on the legacy 2015/09 root (covers most files)
+        url = f"{DYNAMICOPERS_BASE}/{name}?dl=1"
+        if _try_url(url, path, "dynamic", status_out=status):
             _record_dynamic_success()
-        elif not status or status[0] != 404:
+            return True
+
+        if not parsed:
+            if status and status[0] not in (404, 410):
+                _record_dynamic_failure()
+            return False
+
+        c, season, year, kind, paper = parsed
+        long_names = _dynamic_long_names(c, season, year, kind.lower(), paper)
+
+        # 2) Long names on the legacy root
+        for long_name in long_names:
+            long_url = f"{DYNAMICOPERS_BASE}/{quote(long_name)}.pdf?dl=1"
+            if _try_url(long_url, path, "dynamic", status_out=status):
+                _record_dynamic_success()
+                return True
+
+        # 3) Recent years only: year/month upload folders (2025+)
+        #    Newer dynamicpapers uploads under /uploads/YYYY/MM/
+        if year >= 2025:
+            for y in (year, year + 1):
+                for mo in ("11", "10", "09", "12", "08", "07", "06"):
+                    base = f"https://dynamicpapers.com/wp-content/uploads/{y}/{mo}"
+                    if _try_url(f"{base}/{name}?dl=1", path, "dynamic", status_out=status):
+                        _record_dynamic_success()
+                        return True
+                    for long_name in long_names:
+                        if _try_url(
+                            f"{base}/{quote(long_name)}.pdf?dl=1",
+                            path,
+                            "dynamic",
+                            status_out=status,
+                        ):
+                            _record_dynamic_success()
+                            return True
+
+        if status and status[0] not in (404, 410):
+            # Only real errors (5xx, connection, etc.) trigger cooldown
+            # Missing files (404) are normal for older/non-existent ERs and must not disable dynamic for the rest of the run.
             _record_dynamic_failure()
-        return ok
+        return False
 
     def try_cambridgeassistant():
         if not parsed:
@@ -242,7 +183,16 @@ def download_one(name, url, folder, code, only_source=None, naming="technical"):
             return f"get  {save_name} ({only_source})"
         return f"bad  {save_name}"
 
-    for src in SOURCES:
+    # Examiner reports for recent years almost only on dynamicpapers
+    # Try it first for ER so we dont waste time on sources that never list them.
+    is_er = parsed is not None and str(parsed[3]).lower() == "er"
+    src_order = (
+        ("dynamic",) + tuple(s for s in SOURCES if s != "dynamic")
+        if is_er
+        else SOURCES
+    )
+
+    for src in src_order:
         if order[src]():
             _record(src)
             time.sleep(DELAY)

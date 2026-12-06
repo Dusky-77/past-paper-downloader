@@ -1,5 +1,5 @@
-from .constants import BASE
-from .session_rules import MARCH_FIRST_YEAR, NO_MARCH
+from ..config.settings import BASE
+from .rules import MARCH_FIRST_YEAR, NO_MARCH
 
 
 def get_sessions(subject_path, extra_sessions=None, year_from=None, year_to=None, code=None):

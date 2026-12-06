@@ -1,10 +1,10 @@
 from pathlib import Path
 
-from .constants import WANT
-from .download import reset_stats, stats_report
-from .merge import collect_and_merge, collect_and_merge_er
-from .process import process_session
-from .sessions import get_sessions
+from .config.settings import WANT
+from .download.stats import reset_stats, stats_report
+from .files.merge import collect_and_merge, collect_and_merge_er
+from .sessions.listing import get_sessions
+from .sessions.process import process_session
 
 
 def run_subject(code, name, path, papers, year_from, year_to, dry_run, extra_sessions=None, only_source=None, naming="technical", flat=False):

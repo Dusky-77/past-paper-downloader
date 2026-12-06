@@ -6,8 +6,10 @@ from urllib.parse import urljoin
 import requests
 from bs4 import BeautifulSoup
 
-from .constants import BESTEXAMHELP_BASE, BESTEXAMHELP_SUBJECTS, HEADERS
-from .http import get as http_get, is_transient
+from ..config.settings import HEADERS
+from ..config.subjects_bestexamhelp import BESTEXAMHELP_SUBJECTS
+from ..config.urls import BESTEXAMHELP_BASE
+from ..net.http import get as http_get, is_transient
 
 _cache = {}
 _fail_until = {}
@@ -47,7 +49,7 @@ def _fetch_session(code, year, season):
         return _cache[key]
     if _fail_until.get(key, 0) > time.time():
         return {}
-    # Subject not hosted on bestexamhelp so skip entirely
+    # Subject not hosted on bestexamhelp so skip (no request, no log)
     url = _session_url(code, year, season)
     if not url:
         _cache[key] = {}
@@ -81,7 +83,9 @@ def _fetch_session(code, year, season):
     for a in soup.find_all("a", href=True):
         href = a["href"].strip()
         base = href.split("/")[-1]
-        if not re.match(rf"{code}-[swm]\d{{2}}-(qp|ms|er)", base, re.I):
+        from ..config.naming_modes import KIND_PATTERN
+
+        if not re.match(rf"{code}-[swm]\d{{2}}-({KIND_PATTERN})", base, re.I):
             continue
         fname = base.replace(".php", ".pdf").replace("-", "_")
         if not fname.startswith(code):
@@ -116,6 +120,16 @@ def find_file(code, year, season, filename):
         return None
     if filename in files:
         return files[filename]
+    # Examiner reports are linked as {code}-{s|w|m}{yy}-er.php on the session page. When the listing has QP/MS but no ER, still try the direct URL so ER-only runs can pick them up
+    if filename.lower().endswith("_er.pdf") or "_er." in filename.lower():
+        direct = _pdf_url(code, year, season, filename)
+        if direct:
+            return direct
+        # hyphenated form used by some bestexamhelp pages
+        if code in BESTEXAMHELP_SUBJECTS:
+            level, slug = BESTEXAMHELP_SUBJECTS[code]
+            stem = filename.rsplit(".", 1)[0].replace("_", "-")
+            return f"{BESTEXAMHELP_BASE}/exam/{level}/{slug}/{year}/{stem}.pdf"
     if files:
         return None
     direct = _pdf_url(code, year, season, filename)

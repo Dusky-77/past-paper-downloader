@@ -3,8 +3,8 @@ from urllib.parse import unquote, urljoin
 
 from bs4 import BeautifulSoup
 
-from .constants import BASE, HEADERS, WANT
-from .http import get as http_get
+from ..config.settings import BASE, HEADERS, WANT
+from ..net.http import get as http_get
 
 _SLUGS = {
     "may-june": ("may-june", "jun", "may-jun", "june", "may"),
@@ -13,7 +13,7 @@ _SLUGS = {
 }
 _URL = re.compile(r"^(.*-\d{4}-)(may-june|oct-nov|march)$")
 _UPLOAD = "directories/CAIE/CAIE-pastpapers/upload/"
-_VIEWER = re.compile(r"viewer/caie/.*?-(\d{4})-([swm])(\d{2})-(qp|ms|er)(?:-(\d+))?-pdf$", re.I)
+_VIEWER = re.compile(r"viewer/caie/.*?-(\d{4})-([swm])(\d{2})-(qp|ms|er|in|i2|in1|in2)(?:-(\d+))?-pdf$", re.I)
 _cache = {}
 
 

@@ -29,6 +29,8 @@ from subjects.physics import olevel as phy_olevel
 from subjects.physics import alevel as phy_alevel
 from subjects.islamiyat import igcse as isl_igcse
 from subjects.islamiyat import olevel as isl_olevel
+from subjects.pakistan_studies import igcse as pst_igcse
+from subjects.pakistan_studies import olevel as pst_olevel
 from subjects.environmental_management import igcse as em_igcse
 from subjects.environmental_management import olevel as em_olevel
 from subjects.geography import igcse as geo_igcse
@@ -74,6 +76,8 @@ SUBJECTS = {
     "9609": ("A-Level Business", bus_alevel),
     "0493": ("IGCSE Islamiyat", isl_igcse),
     "2058": ("O-Level Islamiyat", isl_olevel),
+    "0448": ("IGCSE Pakistan Studies", pst_igcse),
+    "2059": ("O-Level Pakistan Studies", pst_olevel),
     "0680": ("IGCSE Environmental Management", em_igcse),
     "5014": ("O-Level Environmental Management", em_olevel),
     "0460": ("IGCSE Geography", geo_igcse),
@@ -120,7 +124,7 @@ def main():
 
     print("\nModes:")
     print(
-        "  1  Full range (fallbacks: bestexamhelp -> xtremepapers -> pastpapers.co -> dynamic -> Cambridge Assistant -> papacambridge)"
+        "  1  Full range (fallbacks: bestexamhelp -> xtremepapers -> dynamic -> pastpapers.co -> Cambridge Assistant -> papacambridge)"
     )
     print("  2  Single year from one specific source only")
     mode = input("Mode (1/2): ").strip()
